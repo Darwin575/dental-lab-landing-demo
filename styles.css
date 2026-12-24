@@ -1043,3 +1043,8 @@ section > * {
   }
 
 }
+#form-result,
+#track-result {
+  white-space: pre-line;
+}
+
