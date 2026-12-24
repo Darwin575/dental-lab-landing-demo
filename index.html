@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dental Lab Demo — Custom Prosthetics for Your Clinic</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="site-header">
+    <a href="#" class="logo">Dental Lab Demo</a>
+    <nav>
+      <a href="#services">Services</a>
+      <a href="#submit-case" class="btn btn-small">Submit a Case</a>
+      <button id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
+    </nav>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section id="hero" class="hero">
+    <h1>Custom dental prosthetics for your clinic</h1>
+    <p>Crowns, dentures, implant restorations, and appliances—fabricated by a dental lab, delivered to your practice.</p>
+    <a href="#submit-case" class="btn">Submit a Case</a>
+  </section>
+
+  <!-- ===== SERVICES ===== -->
+  <section id="services" class="services">
+    <h2>What we fabricate</h2>
+    <!-- jump links -->
+    <nav class="service-jumps">
+      <a href="#crowns">Crowns & Bridges</a>
+      <a href="#dentures">Dentures</a>
+      <a href="#implants">Implant Restorations</a>
+      <a href="#appliances">Appliances</a>
+    </nav>
+
+    <details id="crowns" class="service-card" open>
+      <summary>Crowns & Bridges</summary>
+      <p>Zirconia, e.max, PFM, metal. Standard turnaround 5–9 business days.</p>
+    </details>
+    <!-- repeat for dentures, implants, appliances -->
+  </section>
+
+  <!-- ===== HOW IT WORKS ===== -->
+  <section id="how-it-works" class="how-it-works">
+    <h2>How it works</h2>
+    <ol>
+      <li>Submit your case online</li>
+      <li>Our lab fabricates it</li>
+      <li>Delivered to your clinic</li>
+    </ol>
+  </section>
+
+  <!-- ===== SUBMIT CASE ===== -->
+  <section id="submit-case" class="submit-case">
+    <h2>Submit a Case</h2>
+    <form id="case-form">
+      <label>Clinic name <input name="clinic_name" required></label>
+      <label>Contact email <input name="contact_email" type="email" required></label>
+      <label>Case type
+        <select name="case_type" required>
+          <option value="">Select…</option>
+          <option value="crown">Crown / Bridge</option>
+          <option value="denture">Denture</option>
+          <option value="implant">Implant Restoration</option>
+          <option value="appliance">Appliance</option>
+        </select>
+      </label>
+      <label>Notes <textarea name="notes"></textarea></label>
+      <button type="submit" class="btn">Submit Case</button>
+    </form>
+    <div id="form-result" role="status"></div>
+  </section>
+
+  <!-- ===== TRACK CASE ===== -->
+  <section id="track-case" class="track-case">
+    <h2>Track Your Case</h2>
+    <form id="track-form">
+      <label>Case ID <input name="case_id" required placeholder="DL-2026-0001"></label>
+      <button type="submit" class="btn">Track</button>
+    </form>
+    <div id="track-result" role="status"></div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="site-footer">
+    <p>Dental Lab Demo — prototype for UX exploration</p>
+  </footer>
+
+  <!-- debug panel: remove before final deploy -->
+  <pre id="debug" hidden></pre>
+
+  <script src="script.js"></script>
+</body>
+</html>
