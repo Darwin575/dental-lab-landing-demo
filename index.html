@@ -3,95 +3,634 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dental Lab Demo — Custom Prosthetics for Your Clinic</title>
+
+  <meta
+    name="description"
+    content="A mobile-first dental laboratory prototype demonstrating services, case submission, and case tracking for dental professionals."
+  >
+
+  <title>Dental Lab Demo | Digital Dental Laboratory for Clinics</title>
+
   <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
+
 <body>
 
   <!-- ===== HEADER ===== -->
   <header class="site-header">
-    <a href="#" class="logo">Dental Lab Demo</a>
-    <nav>
+
+    <a href="#hero" class="logo" aria-label="Dental Lab Demo homepage">
+      Dental Lab Demo
+    </a>
+
+    <nav aria-label="Main navigation">
       <a href="#services">Services</a>
-      <a href="#submit-case" class="btn btn-small">Submit a Case</a>
-      <button id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
+
+      <a href="#submit-case" class="btn btn-small">
+        Submit Case
+      </a>
+
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label="Switch to dark mode"
+        aria-pressed="false"
+      >
+        🌙
+      </button>
     </nav>
+
   </header>
 
-  <!-- ===== HERO ===== -->
-  <section id="hero" class="hero">
-    <h1>Custom dental prosthetics for your clinic</h1>
-    <p>Crowns, dentures, implant restorations, and appliances—fabricated by a dental lab, delivered to your practice.</p>
-    <a href="#submit-case" class="btn">Submit a Case</a>
-  </section>
 
-  <!-- ===== SERVICES ===== -->
-  <section id="services" class="services">
-    <h2>What we fabricate</h2>
-    <!-- jump links -->
-    <nav class="service-jumps">
-      <a href="#crowns">Crowns & Bridges</a>
-      <a href="#dentures">Dentures</a>
-      <a href="#implants">Implant Restorations</a>
-      <a href="#appliances">Appliances</a>
-    </nav>
+  <main>
 
-    <details id="crowns" class="service-card" open>
-      <summary>Crowns & Bridges</summary>
-      <p>Zirconia, e.max, PFM, metal. Standard turnaround 5–9 business days.</p>
-    </details>
-    <!-- repeat for dentures, implants, appliances -->
-  </section>
+    <!-- ===== HERO ===== -->
+    <section id="hero" class="hero">
 
-  <!-- ===== HOW IT WORKS ===== -->
-  <section id="how-it-works" class="how-it-works">
-    <h2>How it works</h2>
-    <ol>
-      <li>Submit your case online</li>
-      <li>Our lab fabricates it</li>
-      <li>Delivered to your clinic</li>
-    </ol>
-  </section>
+      <div class="hero-content">
 
-  <!-- ===== SUBMIT CASE ===== -->
-  <section id="submit-case" class="submit-case">
-    <h2>Submit a Case</h2>
-    <form id="case-form">
-      <label>Clinic name <input name="clinic_name" required></label>
-      <label>Contact email <input name="contact_email" type="email" required></label>
-      <label>Case type
-        <select name="case_type" required>
-          <option value="">Select…</option>
-          <option value="crown">Crown / Bridge</option>
-          <option value="denture">Denture</option>
-          <option value="implant">Implant Restoration</option>
-          <option value="appliance">Appliance</option>
-        </select>
-      </label>
-      <label>Notes <textarea name="notes"></textarea></label>
-      <button type="submit" class="btn">Submit Case</button>
-    </form>
-    <div id="form-result" role="status"></div>
-  </section>
+        <p class="eyebrow">
+          DIGITAL DENTAL LABORATORY
+        </p>
 
-  <!-- ===== TRACK CASE ===== -->
-  <section id="track-case" class="track-case">
-    <h2>Track Your Case</h2>
-    <form id="track-form">
-      <label>Case ID <input name="case_id" required placeholder="DL-2026-0001"></label>
-      <button type="submit" class="btn">Track</button>
-    </form>
-    <div id="track-result" role="status"></div>
-  </section>
+        <h1>
+          Your Dental Laboratory Partner
+        </h1>
+
+        <p class="hero-description">
+          Precision dental restorations for dentists
+          and clinics across the Philippines.
+        </p>
+
+        <p class="hero-supporting">
+          From crowns and bridges to dentures,
+          implant restorations, and dental appliances,
+          we help dental professionals streamline
+          their restorative workflow.
+        </p>
+
+        <div class="hero-actions">
+
+          <a href="#submit-case" class="btn">
+            Submit a Case
+          </a>
+
+          <a href="#track-case" class="btn btn-secondary">
+            Track a Case
+          </a>
+
+        </div>
+
+        <p class="hero-note">
+          Designed for dental professionals,
+          not direct patient appointments.
+        </p>
+
+      </div>
+
+    </section>
+
+
+    <!-- ===== SERVICES ===== -->
+    <section id="services" class="services">
+
+      <div class="section-heading">
+
+        <p class="eyebrow">
+          OUR SERVICES
+        </p>
+
+        <h2>
+          What We Fabricate
+        </h2>
+
+        <p>
+          Explore restorative solutions designed
+          to support your dental practice.
+        </p>
+
+      </div>
+
+
+      <!-- QUICK SERVICE NAVIGATION -->
+      <nav
+        class="service-jumps"
+        aria-label="Jump to dental laboratory services"
+      >
+
+        <a href="#crowns">
+          Crowns & Bridges
+        </a>
+
+        <a href="#implants">
+          Implant Restorations
+        </a>
+
+        <a href="#dentures">
+          Dentures
+        </a>
+
+        <a href="#appliances">
+          Dental Appliances
+        </a>
+
+      </nav>
+
+
+      <!-- SERVICE CARDS -->
+      <div class="service-grid">
+
+        <details id="crowns" class="service-card" open>
+
+          <summary>
+            Crowns & Bridges
+          </summary>
+
+          <div class="service-content">
+
+            <p>
+              Fixed prosthetic restorations
+              designed for strength, fit,
+              and natural aesthetics.
+            </p>
+
+            <ul>
+              <li>Zirconia crowns</li>
+              <li>e.max restorations</li>
+              <li>Porcelain-fused-to-metal</li>
+              <li>Dental bridges</li>
+            </ul>
+
+            <a href="#submit-case">
+              Submit a Crown or Bridge Case
+            </a>
+
+          </div>
+
+        </details>
+
+
+        <details id="implants" class="service-card">
+
+          <summary>
+            Implant Restorations
+          </summary>
+
+          <div class="service-content">
+
+            <p>
+              Implant-supported restorative
+              solutions for dental professionals.
+            </p>
+
+            <ul>
+              <li>Implant crowns</li>
+              <li>Custom abutments</li>
+              <li>Implant-supported bridges</li>
+              <li>Full-arch restorations</li>
+            </ul>
+
+            <a href="#submit-case">
+              Submit an Implant Case
+            </a>
+
+          </div>
+
+        </details>
+
+
+        <details id="dentures" class="service-card">
+
+          <summary>
+            Removable Prosthetics
+          </summary>
+
+          <div class="service-content">
+
+            <p>
+              Removable restorations designed
+              for comfort, function,
+              and aesthetics.
+            </p>
+
+            <ul>
+              <li>Complete dentures</li>
+              <li>Partial dentures</li>
+              <li>Acrylic dentures</li>
+              <li>Flexible dentures</li>
+            </ul>
+
+            <a href="#submit-case">
+              Submit a Denture Case
+            </a>
+
+          </div>
+
+        </details>
+
+
+        <details id="appliances" class="service-card">
+
+          <summary>
+            Dental Appliances
+          </summary>
+
+          <div class="service-content">
+
+            <p>
+              Custom dental appliances
+              supporting a variety of
+              clinical requirements.
+            </p>
+
+            <ul>
+              <li>Night guards</li>
+              <li>Retainers</li>
+              <li>Occlusal splints</li>
+              <li>Custom appliances</li>
+            </ul>
+
+            <a href="#submit-case">
+              Submit an Appliance Case
+            </a>
+
+          </div>
+
+        </details>
+
+      </div>
+
+    </section>
+
+
+    <!-- ===== BENEFITS ===== -->
+    <section id="why-choose-us" class="benefits">
+
+      <div class="section-heading">
+
+        <p class="eyebrow">
+          BUILT FOR DENTAL PRACTICES
+        </p>
+
+        <h2>
+          A Simpler Restorative Workflow
+        </h2>
+
+      </div>
+
+      <div class="benefits-grid">
+
+        <article class="benefit-card">
+
+          <h3>
+            Digital Workflow
+          </h3>
+
+          <p>
+            A streamlined process for submitting
+            digital case information.
+          </p>
+
+        </article>
+
+
+        <article class="benefit-card">
+
+          <h3>
+            Multiple Restoration Types
+          </h3>
+
+          <p>
+            Explore fixed prosthetics,
+            implant restorations,
+            removable prosthetics,
+            and appliances in one place.
+          </p>
+
+        </article>
+
+
+        <article class="benefit-card">
+
+          <h3>
+            Clear Case Updates
+          </h3>
+
+          <p>
+            A demonstration of how dental
+            professionals could check
+            their case progress online.
+          </p>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- ===== HOW IT WORKS ===== -->
+    <section id="how-it-works" class="how-it-works">
+
+      <div class="section-heading">
+
+        <p class="eyebrow">
+          SIMPLE PROCESS
+        </p>
+
+        <h2>
+          How It Works
+        </h2>
+
+        <p>
+          A simplified example of a
+          digital dental laboratory workflow.
+        </p>
+
+      </div>
+
+
+      <ol class="workflow-steps">
+
+        <li>
+
+          <h3>
+            Submit Your Case
+          </h3>
+
+          <p>
+            Enter your clinic information,
+            select a restoration type,
+            and provide case notes.
+          </p>
+
+        </li>
+
+
+        <li>
+
+          <h3>
+            Laboratory Processing
+          </h3>
+
+          <p>
+            The laboratory reviews the
+            requirements and prepares
+            the restoration.
+          </p>
+
+        </li>
+
+
+        <li>
+
+          <h3>
+            Case Completion
+          </h3>
+
+          <p>
+            The completed restoration
+            is prepared for delivery
+            to the dental practice.
+          </p>
+
+        </li>
+
+      </ol>
+
+    </section>
+
+
+    <!-- ===== SUBMIT CASE ===== -->
+    <section id="submit-case" class="submit-case">
+
+      <div class="section-heading">
+
+        <p class="eyebrow">
+          CASE MANAGEMENT DEMO
+        </p>
+
+        <h2>
+          Submit a Case
+        </h2>
+
+        <p>
+          Experience a simplified digital
+          case submission workflow.
+        </p>
+
+      </div>
+
+
+      <div class="demo-notice" role="note">
+
+        <strong>Prototype only.</strong>
+
+        This form is for demonstration purposes.
+        Do not enter real patient information
+        or confidential clinical records.
+
+      </div>
+
+
+      <form id="case-form">
+
+        <div class="form-group">
+
+          <label for="clinic-name">
+            Clinic Name
+          </label>
+
+          <input
+            id="clinic-name"
+            name="clinic_name"
+            type="text"
+            autocomplete="organization"
+            maxlength="120"
+            required
+          >
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label for="contact-email">
+            Contact Email
+          </label>
+
+          <input
+            id="contact-email"
+            name="contact_email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+          >
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label for="case-type">
+            Restoration Type
+          </label>
+
+          <select
+            id="case-type"
+            name="case_type"
+            required
+          >
+
+            <option value="">
+              Select restoration type
+            </option>
+
+            <option value="crown">
+              Crown / Bridge
+            </option>
+
+            <option value="implant">
+              Implant Restoration
+            </option>
+
+            <option value="denture">
+              Denture
+            </option>
+
+            <option value="appliance">
+              Dental Appliance
+            </option>
+
+          </select>
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label for="case-notes">
+            Case Notes
+          </label>
+
+          <textarea
+            id="case-notes"
+            name="notes"
+            rows="4"
+            maxlength="1000"
+            placeholder="Describe the restoration requirements. Do not include patient identifiers."
+          ></textarea>
+
+        </div>
+
+
+        <button
+          type="submit"
+          class="btn"
+        >
+          Submit Demo Case
+        </button>
+
+      </form>
+
+
+      <div
+        id="form-result"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+    </section>
+
+
+    <!-- ===== TRACK CASE ===== -->
+    <section id="track-case" class="track-case">
+
+      <div class="section-heading">
+
+        <p class="eyebrow">
+          CASE STATUS DEMO
+        </p>
+
+        <h2>
+          Track Your Case
+        </h2>
+
+        <p>
+          Enter a demonstration case ID
+          to check its status.
+        </p>
+
+      </div>
+
+
+      <form id="track-form">
+
+        <div class="form-group">
+
+          <label for="case-id">
+            Case Reference Number
+          </label>
+
+          <input
+            id="case-id"
+            name="case_id"
+            type="text"
+            placeholder="DL-2026-0001"
+            maxlength="50"
+            required
+          >
+
+        </div>
+
+
+        <button
+          type="submit"
+          class="btn"
+        >
+          Check Case Status
+        </button>
+
+      </form>
+
+
+      <div
+        id="track-result"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+    </section>
+
+  </main>
+
 
   <!-- ===== FOOTER ===== -->
   <footer class="site-footer">
-    <p>Dental Lab Demo — prototype for UX exploration</p>
+
+    <p>
+      <strong>Dental Lab Demo</strong>
+    </p>
+
+    <p>
+      A mobile-first UX prototype
+      for dental laboratory services
+      and case management.
+    </p>
+
+    <p>
+      Independent demonstration project.
+      Not affiliated with or operated by NovaDent Labs.
+    </p>
+
+    <a href="#hero">
+      Back to Top
+    </a>
+
   </footer>
 
-  <!-- debug panel: remove before final deploy -->
-  <pre id="debug" hidden></pre>
-
-  <script src="script.js"></script>
 </body>
 </html>
