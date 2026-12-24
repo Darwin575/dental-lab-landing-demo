@@ -1,0 +1,32 @@
+/* ===== 1. Variables ===== */
+:root {
+  --color-bg: #ffffff;
+  --color-text: #111111;
+  --color-muted: #555555;
+  --color-accent: #0a7a5a;
+  --color-border: #dddddd;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 2rem;
+  --radius: 8px;
+  --font: system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="dark"] {
+  --color-bg: #111111;
+  --color-text: #eeeeee;
+  --color-muted: #aaaaaa;
+  --color-border: #333333;
+}
+
+/* ===== 2. Reset & Base ===== */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); background: var(--color-bg); color: var(--color-text); }
+/* ... */
+
+/* ===== 3. Layout ===== */
+/* ===== 4. Components (btn, card) ===== */
+/* ===== 5. Sections (header, hero, services, form, footer) ===== */
+/* ===== 6. Utilities ===== */
+/* ===== 7. Dark Mode overrides (if any beyond variables) ===== */
+/* ===== 8. Responsive (@media min-width: 768px) ===== */
