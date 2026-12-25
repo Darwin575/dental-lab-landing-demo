@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Dental Chart (Odontogram)</title>
+  <!-- Load Google Font matching the clean slab-serif / monospace aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Load Tailwind CSS for responsive layout & unobtrusive controls -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-sage: #dce3df;
+      --primary-green: #214e44;
+      --primary-green-soft: rgba(33, 78, 68, 0.16);
+      --primary-green-hover: rgba(33, 78, 68, 0.08);
+      --checkbox-border: #c5ccc8;
+      --checkbox-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-sage);
+      color: var(--primary-green);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 1rem;
+    }
+
+    /* Main responsive container for the odontogram */
+    .chart-wrapper {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Stage maintains exact aspect ratio of the dental chart */
+    .chart-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 720 / 920;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* SVG layer holding crosshair lines, labels, numbers, and tooth drawings */
+    .chart-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .arch-label {
+      font-family: 'Courier Prime', 'Courier New', monospace;
+      font-size: 31px;
+      font-weight: 700;
+      fill: var(--primary-green);
+      text-anchor: middle;
+      dominant-baseline: middle;
+      letter-spacing: 0.03em;
+    }
+
+    .tooth-number {
+      font-family: 'Courier Prime', 'Courier New', monospace;
+      font-size: 21px;
+      font-weight: 700;
+      fill: var(--primary-green);
+      text-anchor: middle;
+      dominant-baseline: middle;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .tooth-group {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .tooth-outline {
+      fill: #e7eeea;
+      stroke: var(--primary-green);
+      stroke-width: 2.1;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      transition: fill 0.18s ease, stroke-width 0.18s ease, filter 0.18s ease;
+    }
+
+    .tooth-fissure {
+      fill: var(--primary-green);
+      transition: fill 0.18s ease;
+    }
+
+    .tooth-group:hover .tooth-outline {
+      fill: #d0dfd7;
+      stroke-width: 2.6;
+    }
+
+    .tooth-group.is-selected .tooth-outline {
+      fill: #b4d1c4;
+      stroke: #173a32;
+      stroke-width: 2.8;
+    }
+
+    .tooth-group.is-selected .tooth-fissure {
+      fill: #173a32;
+    }
+
+    /* Overlay layer for real HTML checkboxes positioned along the outer arch */
+    .checkbox-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .tooth-checkbox-wrap {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 6.8%;
+      aspect-ratio: 1 / 1;
+      cursor: pointer;
+    }
+
+    /* Custom styled real HTML checkbox */
+    .tooth-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background-color: var(--checkbox-bg);
+      border: 2.5px solid var(--checkbox-border);
+      border-radius: 22%;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(33, 78, 68, 0.08);
+      transition: background-color 0.15s ease, border-color 0.15s ease,
+        transform 0.12s ease, box-shadow 0.15s ease;
+      position: relative;
+      outline: none;
+    }
+
+    .tooth-checkbox:hover {
+      border-color: #7d968d;
+      box-shadow: 0 0 0 3px var(--primary-green-hover);
+    }
+
+    .tooth-checkbox:focus-visible {
+      border-color: var(--primary-green);
+      box-shadow: 0 0 0 3px rgba(33, 78, 68, 0.25);
+    }
+
+    .tooth-checkbox:active {
+      transform: scale(0.93);
+    }
+
+    /* Checked state with crisp dark green checkmark */
+    .tooth-checkbox:checked {
+      background-color: #edf3f0;
+      border-color: var(--primary-green);
+      box-shadow: 0 1px 3px rgba(33, 78, 68, 0.18);
+    }
+
+    .tooth-checkbox:checked::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      width: 30%;
+      height: 55%;
+      border-right: 3.2px solid var(--primary-green);
+      border-bottom: 3.2px solid var(--primary-green);
+      transform: translate(-50%, -50%) rotate(42deg);
+      border-radius: 1px;
+    }
+
+    /* Control bar below the chart */
+    .control-bar {
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(33, 78, 68, 0.16);
+      border-radius: 14px;
+      padding: 0.85rem 1.1rem;
+      margin-top: 0.5rem;
+      box-shadow: 0 4px 14px rgba(33, 78, 68, 0.06);
+    }
+
+    @media (max-width: 520px) {
+      .tooth-checkbox {
+        border-width: 2px;
+      }
+      .tooth-checkbox:checked::after {
+        border-right-width: 2.2px;
+        border-bottom-width: 2.2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="chart-wrapper">
+    <!-- Interactive Dental Chart Stage -->
+    <section
+      class="chart-stage"
+      aria-label="Interactive FDI Dental Chart (Odontogram)"
+    >
+      <svg
+        id="dentalSvg"
+        class="chart-svg"
+        viewBox="0 0 720 920"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <!-- Center quadrant crosshair divider lines -->
+        <line
+          x1="360"
+          y1="292"
+          x2="360"
+          y2="635"
+          stroke="#214e44"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+        <line
+          x1="205"
+          y1="468"
+          x2="515"
+          y2="468"
+          stroke="#214e44"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+
+        <!-- Upper / Lower labels -->
+        <text x="360" y="274" class="arch-label">Upper</text>
+        <text x="360" y="657" class="arch-label">Lower</text>
+
+        <!-- Dynamic tooth groups & numbers are injected here via JavaScript -->
+        <g id="teethLayer"></g>
+        <g id="numbersLayer"></g>
+      </svg>
+
+      <!-- Real HTML Checkbox Overlay Layer -->
+      <div id="checkboxLayer" class="checkbox-layer"></div>
+    </section>
+
+    <!-- Unobtrusive Control Bar -->
+    <section class="control-bar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <div
+          id="selectionSummary"
+          class="text-sm font-medium text-[#214e44] break-words leading-relaxed"
+          style="font-family: 'Courier Prime', monospace;"
+        >
+          Selected: None (0)
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="clearAllBtn"
+          type="button"
+          class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-[#214e44]/30 bg-white text-[#214e44] hover:bg-[#214e44] hover:text-white active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+          disabled
+        >
+          Clear All
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const VIEW_W = 720;
+      const VIEW_H = 920;
+
+      const teethLayer = document.getElementById('teethLayer');
+      const numbersLayer = document.getElementById('numbersLayer');
+      const checkboxLayer = document.getElementById('checkboxLayer');
+      const selectionSummary = document.getElementById('selectionSummary');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+
+      /**
+       * Distinct SVG tooth shapes (centered around 0,0) matching the uploaded chart:
+       * - incisor: rounded triangular / chisel shape with T-shaped groove
+       * - canine: pointed crown shape with Y-shaped groove
+       * - premolar: oval crown shape with central H-shaped groove
+       * - molar6: large rounded first molar with dark central multi-cusp fissure
+       * - molar7: rounded second molar with star-like occlusal groove
+       * - molar8: rounded third molar (wisdom tooth) with branching groove
+       */
+      const TOOTH_SHAPES = {
+        incisor: {
+          outline:
+            'M -28 -11 C -26 -24 26 -24 28 -11 C 28 3 16 19 0 21 C -16 19 -28 3 -28 -11 Z',
+          fissure:
+            'M -18 -9 C -18 -13 -8 -14 0 -14 C 8 -14 18 -13 18 -9 C 18 -5 11 -3 5 -2 C 5 4 6 12 1 13 C -4 13 -5 5 -5 -2 C -11 -3 -18 -5 -18 -9 Z'
+        },
+        canine: {
+          outline:
+            'M -25 -8 C -23 -23 23 -23 25 -8 C 26 7 12 20 0 23 C -12 20 -26 7 -25 -8 Z',
+          fissure:
+            'M -15 -5 C -12 -12 -4 -14 0 -13 C 4 -14 12 -12 15 -5 C 14 -1 8 2 4 4 C 4 9 3 14 0 15 C -3 14 -4 9 -4 4 C -8 2 -14 -1 -15 -5 Z'
+        },
+        premolar: {
+          outline:
+            'M -30 -5 C -30 -18 -14 -21 0 -21 C 14 -21 30 -18 30 -5 C 30 9 16 20 0 20 C -16 20 -30 9 -30 -5 Z',
+          fissure:
+            'M -14 -10 C -9 -10 -4 -7 0 -7 C 4 -7 9 -10 14 -10 C 16 -8 14 -5 9 -4 C 6 -2 6 2 9 4 C 14 5 16 8 14 10 C 9 10 4 7 0 7 C -4 7 -9 10 -14 10 C -16 8 -14 5 -9 4 C -6 2 -6 -2 -9 -4 C -14 -5 -16 -8 -14 -10 Z'
+        },
+        molar6: {
+          outline:
+            'M -34 -14 C -28 -27 -8 -29 8 -26 C 24 -25 36 -14 35 2 C 36 16 24 27 8 27 C -8 29 -28 27 -34 12 C -38 2 -38 -4 -34 -14 Z',
+          fissure:
+            'M -12 -14 C -5 -19 4 -15 6 -9 C 11 -8 16 -4 14 2 C 12 7 7 9 6 14 C 3 19 -5 20 -10 15 C -14 11 -11 5 -8 1 C -11 -2 -16 -6 -12 -14 Z'
+        },
+        molar7: {
+          outline:
+            'M -33 -12 C -31 -25 -13 -28 2 -27 C 19 -26 33 -19 34 -4 C 35 12 25 26 8 27 C -9 28 -29 24 -33 10 C -36 2 -36 -4 -33 -12 Z',
+          fissure:
+            'M -2 -20 C 1 -20 3 -14 3 -8 C 9 -11 16 -14 18 -11 C 20 -8 13 -4 7 -1 C 14 0 21 2 20 6 C 19 9 12 7 6 5 C 10 10 13 17 10 19 C 7 21 3 14 0 9 C -3 14 -7 19 -10 17 C -13 15 -9 9 -6 5 C -11 7 -17 8 -18 5 C -19 2 -13 0 -7 -1 C -13 -4 -19 -8 -17 -11 C -15 -14 -9 -11 -4 -8 C -4 -14 -5 -20 -2 -20 Z'
+        },
+        molar8: {
+          outline:
+            'M -31 -11 C -27 -24 -11 -26 4 -25 C 20 -25 32 -16 32 -1 C 32 14 21 25 5 25 C -12 26 -28 23 -32 9 C -35 1 -34 -3 -31 -11 Z',
+          fissure:
+            'M -3 -16 C 1 -17 4 -11 3 -5 C 8 -7 15 -9 17 -6 C 19 -2 12 1 6 3 C 11 7 16 12 13 15 C 10 18 5 12 2 7 C -1 12 -5 18 -9 16 C -12 14 -9 8 -6 3 C -11 2 -17 0 -17 -4 C -17 -7 -10 -7 -5 -5 C -6 -11 -7 -15 -3 -16 Z'
+        }
+      };
+
+      /**
+       * Coordinates for the Upper Right quadrant (11 -> 18) on a 720x920 canvas.
+       * Left side (21 -> 28) is mirrored across x = 360.
+       * Lower arch (41 -> 48 and 31 -> 38) is mirrored across y = 460.
+       */
+      const UPPER_RIGHT_DATA = [
+        { d: 1, type: 'incisor',  tx: 325, ty: 112, rot: -10, nx: 332, ny: 155, cx: 322, cy: 62  },
+        { d: 2, type: 'incisor',  tx: 271, ty: 127, rot: -26, nx: 298, ny: 171, cx: 236, cy: 86  },
+        { d: 3, type: 'canine',   tx: 226, ty: 157, rot: -45, nx: 270, ny: 201, cx: 184, cy: 122 },
+        { d: 4, type: 'premolar', tx: 196, ty: 198, rot: -65, nx: 245, ny: 231, cx: 144, cy: 172 },
+        { d: 5, type: 'premolar', tx: 178, ty: 244, rot: -78, nx: 231, ny: 268, cx: 114, cy: 228 },
+        { d: 6, type: 'molar6',   tx: 164, ty: 293, rot: -84, nx: 225, ny: 322, cx: 92,  cy: 286 },
+        { d: 7, type: 'molar7',   tx: 154, ty: 349, rot: -88, nx: 220, ny: 374, cx: 79,  cy: 348 },
+        { d: 8, type: 'molar8',   tx: 146, ty: 407, rot: -90, nx: 213, ny: 423, cx: 68,  cy: 412 }
+      ];
+
+      // Build complete list of all 32 permanent teeth with FDI numbers
+      const ALL_TEETH = [];
+
+      // Upper Right (11–18)
+      UPPER_RIGHT_DATA.forEach((t) => {
+        ALL_TEETH.push({
+          id: 10 + t.d,
+          type: t.type,
+          tx: t.tx,
+          ty: t.ty,
+          rot: t.rot,
+          scaleX: 1,
+          scaleY: 1,
+          nx: t.nx,
+          ny: t.ny,
+          cx: t.cx,
+          cy: t.cy
+        });
+      });
+
+      // Upper Left (21–28) — mirror X around 360
+      UPPER_RIGHT_DATA.forEach((t) => {
+        ALL_TEETH.push({
+          id: 20 + t.d,
+          type: t.type,
+          tx: VIEW_W - t.tx,
+          ty: t.ty,
+          rot: -t.rot,
+          scaleX: -1,
+          scaleY: 1,
+          nx: VIEW_W - t.nx,
+          ny: t.ny,
+          cx: VIEW_W - t.cx,
+          cy: t.cy
+        });
+      });
+
+      // Lower Right (41–48) — mirror Y around 460
+      UPPER_RIGHT_DATA.forEach((t) => {
+        ALL_TEETH.push({
+          id: 40 + t.d,
+          type: t.type,
+          tx: t.tx,
+          ty: VIEW_H - t.ty,
+          rot: -t.rot,
+          scaleX: 1,
+          scaleY: -1,
+          nx: t.nx,
+          ny: VIEW_H - t.ny,
+          cx: t.cx,
+          cy: VIEW_H - t.cy
+        });
+      });
+
+      // Lower Left (31–38) — mirror X around 360 and Y around 460
+      UPPER_RIGHT_DATA.forEach((t) => {
+        ALL_TEETH.push({
+          id: 30 + t.d,
+          type: t.type,
+          tx: VIEW_W - t.tx,
+          ty: VIEW_H - t.ty,
+          rot: t.rot,
+          scaleX: -1,
+          scaleY: -1,
+          nx: VIEW_W - t.nx,
+          ny: VIEW_H - t.ny,
+          cx: VIEW_W - t.cx,
+          cy: VIEW_H - t.cy
+        });
+      });
+
+      // Track DOM references for quick sync
+      const toothRefs = new Map();
+
+      function updateSummary() {
+        const selectedIds = [];
+        toothRefs.forEach(({ checkbox }, id) => {
+          if (checkbox.checked) selectedIds.push(id);
+        });
+        selectedIds.sort((a, b) => a - b);
+
+        if (selectedIds.length === 0) {
+          selectionSummary.textContent = 'Selected: None (0)';
+          clearAllBtn.disabled = true;
+        } else {
+          selectionSummary.textContent = `Selected: ${selectedIds.join(', ')} (${selectedIds.length})`;
+          clearAllBtn.disabled = false;
+        }
+      }
+
+      function syncToothState(id) {
+        const ref = toothRefs.get(id);
+        if (!ref) return;
+        ref.group.classList.toggle('is-selected', ref.checkbox.checked);
+        updateSummary();
+      }
+
+      // Render every tooth SVG, its FDI label, and its matching HTML checkbox
+      ALL_TEETH.forEach((tooth) => {
+        const shape = TOOTH_SHAPES[tooth.type];
+
+        // 1. Tooth SVG group
+        const g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('class', 'tooth-group');
+        g.setAttribute(
+          'transform',
+          `translate(${tooth.tx}, ${tooth.ty}) rotate(${tooth.rot}) scale(${tooth.scaleX}, ${tooth.scaleY})`
+        );
+        g.setAttribute('role', 'button');
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('aria-label', `Tooth ${tooth.id}`);
+
+        const outline = document.createElementNS(SVG_NS, 'path');
+        outline.setAttribute('d', shape.outline);
+        outline.setAttribute('class', 'tooth-outline');
+
+        const fissure = document.createElementNS(SVG_NS, 'path');
+        fissure.setAttribute('d', shape.fissure);
+        fissure.setAttribute('class', 'tooth-fissure');
+
+        g.appendChild(outline);
+        g.appendChild(fissure);
+        teethLayer.appendChild(g);
+
+        // 2. FDI Tooth Number
+        const text = document.createElementNS(SVG_NS, 'text');
+        text.setAttribute('x', tooth.nx);
+        text.setAttribute('y', tooth.ny);
+        text.setAttribute('class', 'tooth-number');
+        text.textContent = String(tooth.id);
+        numbersLayer.appendChild(text);
+
+        // 3. Real HTML Checkbox positioned outside the outer edge
+        const wrap = document.createElement('label');
+        wrap.className = 'tooth-checkbox-wrap';
+        wrap.style.left = `${(tooth.cx / VIEW_W) * 100}%`;
+        wrap.style.top = `${(tooth.cy / VIEW_H) * 100}%`;
+        wrap.title = `Tooth ${tooth.id}`;
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'tooth-checkbox';
+        checkbox.value = String(tooth.id);
+        checkbox.setAttribute('aria-label', `Select tooth ${tooth.id}`);
+
+        wrap.appendChild(checkbox);
+        checkboxLayer.appendChild(wrap);
+
+        toothRefs.set(tooth.id, { group: g, checkbox });
+
+        // Sync when checkbox changes
+        checkbox.addEventListener('change', () => syncToothState(tooth.id));
+
+        // Toggle checkbox when clicking the tooth SVG or its number
+        const toggleTooth = () => {
+          checkbox.checked = !checkbox.checked;
+          syncToothState(tooth.id);
+        };
+
+        g.addEventListener('click', toggleTooth);
+        text.addEventListener('click', toggleTooth);
+
+        // Keyboard accessibility for tooth SVG
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleTooth();
+          }
+        });
+      });
+
+      // Clear All button handler
+      clearAllBtn.addEventListener('click', () => {
+        toothRefs.forEach(({ group, checkbox }) => {
+          checkbox.checked = false;
+          group.classList.remove('is-selected');
+        });
+        updateSummary();
+      });
+    })();
+  </script>
+</body>
+</html>
