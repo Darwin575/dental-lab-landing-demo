@@ -6,6 +6,10 @@ import { auth } from '../firebase/auth-service.js';
 
 let unsubscribeAuth = null;
 
+function isAccountPage() {
+  return /(?:dashboard|admin|profile)(?:\.html)?$/i.test(window.location.pathname);
+}
+
 async function loadUserAccess(uid) {
   try {
     const mod = await import('../features/auth/auth-guard.js');
@@ -56,8 +60,8 @@ function bindAuthNavState(target) {
       return;
     }
 
-    signOutBtn.hidden = false;
     authLink.hidden = false;
+    signOutBtn.hidden = !isAccountPage();
 
     const access = await loadUserAccess(user.uid);
     if (access.role === 'admin') {
