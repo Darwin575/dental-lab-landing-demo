@@ -1,41 +1,239 @@
-.submit-case {
-  background: var(--color-surface);
+/* Stepper tabs + checkmark state */
+.step-tab.is-complete {
+  border-color: var(--color-success, #214e44);
 }
 
-#case-form {
-  max-width: 650px;
-  padding: var(--space-lg);
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
 }
 
-#case-form .btn {
+@media (min-width: 640px) {
+  .form-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Collapsible web Rx checklist */
+.rx-web-checklist {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(33, 78, 68, 0.22);
+  border-radius: 12px;
+  background: rgba(220, 227, 223, 0.35);
+}
+
+.rx-web-checklist > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rx-group {
+  margin-top: 0.85rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(33, 78, 68, 0.16);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.45rem 0.75rem;
+}
+
+.rx-group > legend {
+  padding: 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.rx-group label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* Interactive FDI Odontogram (scoped inside case-form) */
+.odontogram-panel {
+  --odo-bg: #dce3df;
+  --odo-primary: #214e44;
+  --odo-hover: rgba(33, 78, 68, 0.08);
+  --odo-border: #c5ccc8;
+  --odo-surface: #ffffff;
+
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.85rem;
+  border-radius: 16px;
+  background-color: var(--odo-bg);
+  color: var(--odo-primary);
+  border: 1px solid rgba(33, 78, 68, 0.2);
+}
+
+.chart-stage {
+  position: relative;
   width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  aspect-ratio: 720 / 920;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-#form-result {
-  max-width: 650px;
-  margin-top: var(--space-md);
-  font-size: 0.95rem;
-  white-space: pre-line;
+.chart-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-#form-result:empty {
-  display: none;
+.arch-label {
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: 31px;
+  font-weight: 700;
+  fill: var(--odo-primary);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  letter-spacing: 0.03em;
 }
 
-#form-result:not(:empty) {
-  padding: var(--space-md);
-  background: var(--color-accent-soft);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text);
+.tooth-number {
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: 21px;
+  font-weight: 700;
+  fill: var(--odo-primary);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  cursor: pointer;
 }
 
-@media (min-width: 768px) {
-  #case-form {
-    padding: var(--space-xl);
+.tooth-group {
+  cursor: pointer;
+}
+
+.tooth-outline {
+  fill: #e7eeea;
+  stroke: var(--odo-primary);
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: fill 0.18s ease, stroke-width 0.18s ease;
+}
+
+.tooth-fissure {
+  fill: var(--odo-primary);
+  transition: fill 0.18s ease;
+}
+
+.tooth-group:hover .tooth-outline {
+  fill: #d0dfd7;
+  stroke-width: 2.6;
+}
+
+.tooth-group.is-selected .tooth-outline {
+  fill: #b4d1c4;
+  stroke: #173a32;
+  stroke-width: 2.8;
+}
+
+.tooth-group.is-selected .tooth-fissure {
+  fill: #173a32;
+}
+
+.checkbox-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tooth-checkbox-wrap {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 6.8%;
+  aspect-ratio: 1 / 1;
+  cursor: pointer;
+}
+
+.tooth-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background-color: var(--odo-surface);
+  border: 2.5px solid var(--odo-border);
+  border-radius: 22%;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(33, 78, 68, 0.08);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  position: relative;
+  outline: none;
+}
+
+.tooth-checkbox:hover {
+  border-color: #7d968d;
+  box-shadow: 0 0 0 3px var(--odo-hover);
+}
+
+.tooth-checkbox:focus-visible {
+  border-color: var(--odo-primary);
+  box-shadow: 0 0 0 3px rgba(33, 78, 68, 0.25);
+}
+
+.tooth-checkbox:active {
+  transform: scale(0.93);
+}
+
+.tooth-checkbox:checked {
+  background-color: #edf3f0;
+  border-color: var(--odo-primary);
+}
+
+.tooth-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 30%;
+  height: 55%;
+  border-right: 3.2px solid var(--odo-primary);
+  border-bottom: 3.2px solid var(--odo-primary);
+  transform: translate(-50%, -50%) rotate(42deg);
+  border-radius: 1px;
+}
+
+.odontogram-panel .control-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(33, 78, 68, 0.16);
+}
+
+.selection-summary {
+  font-family: 'Courier Prime', monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--odo-primary);
+  word-break: break-word;
+}
+
+@media (max-width: 520px) {
+  .tooth-checkbox {
+    border-width: 2px;
+  }
+
+  .tooth-checkbox:checked::after {
+    border-right-width: 2.2px;
+    border-bottom-width: 2.2px;
   }
 }
