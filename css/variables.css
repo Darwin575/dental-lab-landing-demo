@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light;
+
+  /* Colors */
+  --color-bg: #ffffff;
+  --color-surface: #f5f9f7;
+  --color-card: #ffffff;
+
+  --color-text: #172923;
+  --color-muted: #52645d;
+
+  --color-accent: #087b59;
+  --color-accent-hover: #065d44;
+  --color-accent-soft: #e5f4ed;
+  --color-on-accent: #ffffff;
+
+  --color-border: #dce7e0;
+
+  --color-success: #087b59;
+  --color-error: #b42318;
+
+  /* Spacing */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+
+  /* Layout */
+  --container-width: 1120px;
+  --header-height: 68px;
+
+  /* Borders */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+
+  /* Typography */
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.07);
+
+  /* Motion */
+  --transition: 0.2s ease;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #101b17;
+  --color-surface: #172720;
+  --color-card: #1d3027;
+
+  --color-text: #eef7f1;
+  --color-muted: #b5c9bd;
+
+  --color-accent: #5cdeb0;
+  --color-accent-hover: #8aebc7;
+  --color-accent-soft: #244c3c;
+  --color-on-accent: #10251c;
+
+  --color-border: #365447;
+
+  --color-success: #5cdeb0;
+  --color-error: #ff938b;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+
+    --color-bg: #101b17;
+    --color-surface: #172720;
+    --color-card: #1d3027;
+
+    --color-text: #eef7f1;
+    --color-muted: #b5c9bd;
+
+    --color-accent: #5cdeb0;
+    --color-accent-hover: #8aebc7;
+    --color-accent-soft: #244c3c;
+    --color-on-accent: #10251c;
+
+    --color-border: #365447;
+
+    --color-success: #5cdeb0;
+    --color-error: #ff938b;
+
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+}
