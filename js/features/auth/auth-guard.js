@@ -1,5 +1,9 @@
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
-import { auth } from '../../firebase/auth-service.js';
+import {
+  doc,
+  getDoc
+} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { auth, db } from '../../firebase/auth-service.js';
 
 function buildLoginRedirectUrl() {
   const fileName = window.location.pathname.split('/').pop() || 'dashboard.html';
@@ -8,10 +12,6 @@ function buildLoginRedirectUrl() {
   return `./login.html?next=${encodedNext}`;
 }
 
-/**
- * Waits for Firebase Auth to resolve, redirects unauthenticated users to login.html,
- * and returns the current user on protected pages.
- */
 export function requireAuth() {
   return new Promise((resolve) => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -25,4 +25,38 @@ export function requireAuth() {
       resolve(user);
     });
   });
+}
+
+export async function getUserAccess(uid) {
+  const userSnap = await getDoc(doc(db, 'users', uid));
+  const role = userSnap.exists() ? userSnap.data()?.role : null;
+
+  if (role === 'admin') {
+    return { role: 'admin', clinicStatus: null, targetPage: './admin.html' };
+  }
+
+  const clinicSnap = await getDoc(doc(db, 'clinics', uid));
+  const clinicStatus = clinicSnap.exists() ? clinicSnap.data()?.status : 'pending';
+  const targetPage = clinicStatus === 'approved' ? './dashboard.html' : './pending.html';
+
+  return { role: 'clinic', clinicStatus, targetPage };
+}
+
+export async function requireRole(expectedRole) {
+  const user = await requireAuth();
+  const access = await getUserAccess(user.uid);
+
+  if (expectedRole === 'admin' && access.role !== 'admin') {
+    window.location.replace(access.targetPage);
+    return null;
+  }
+
+  if (expectedRole === 'clinic-approved' && access.role !== 'admin') {
+    if (access.clinicStatus !== 'approved') {
+      window.location.replace('./pending.html');
+      return null;
+    }
+  }
+
+  return { user, access };
 }
