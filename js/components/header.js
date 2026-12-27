@@ -4,7 +4,55 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { auth } from '../firebase/auth-service.js';
 
+const THEME_STORAGE_KEY = 'novadent_theme';
 let unsubscribeAuth = null;
+
+function getPreferredTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme, button) {
+  const isDark = theme === 'dark';
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle('theme-dark', isDark);
+  document.documentElement.classList.toggle('dark', isDark);
+
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (button) {
+    button.textContent = isDark ? '☀️' : '🌙';
+    button.setAttribute('aria-pressed', String(isDark));
+    button.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+
+  document.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+}
+
+function bindThemeToggle(target) {
+  const toggleBtn = target.querySelector('#theme-toggle');
+  if (!toggleBtn) return;
+
+  const currentTheme = getPreferredTheme();
+  applyTheme(currentTheme, toggleBtn);
+
+  if (toggleBtn.dataset.bound) return;
+  toggleBtn.dataset.bound = '1';
+
+  toggleBtn.addEventListener('click', () => {
+    const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme, toggleBtn);
+  });
+}
 
 function isAccountPage() {
   return /(?:dashboard|admin|profile)(?:\.html)?$/i.test(window.location.pathname);
@@ -109,6 +157,12 @@ export function renderHeader(targetSelector = '#header-slot') {
       </nav>
     </header>
   `;
+
+  try {
+    bindThemeToggle(target);
+  } catch (err) {
+    console.error('[header] bindThemeToggle failed:', err);
+  }
 
   try {
     bindAuthNavState(target);
