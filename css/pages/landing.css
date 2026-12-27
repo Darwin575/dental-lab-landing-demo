@@ -1,0 +1,255 @@
+/* Hero */
+
+.hero {
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-xl);
+  background: var(--color-surface);
+}
+
+.hero-content {
+  max-width: var(--container-width);
+}
+
+.hero h1 {
+  max-width: 760px;
+  margin-bottom: var(--space-md);
+}
+
+.hero-description {
+  max-width: 620px;
+  color: var(--color-text);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: var(--space-sm);
+}
+
+.hero-supporting {
+  max-width: 620px;
+  margin-bottom: var(--space-lg);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.hero-actions .btn {
+  flex: 1 1 145px;
+}
+
+.hero-note {
+  margin-top: var(--space-md);
+  margin-bottom: 0;
+  font-size: 0.8rem;
+}
+
+/* Services */
+
+.services {
+  padding-top: var(--space-xl);
+  background: var(--color-bg);
+}
+
+.service-jumps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.service-jumps a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: var(--space-sm);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.service-jumps a:hover {
+  background: var(--color-surface);
+  text-decoration: none;
+}
+
+.service-grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.service-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.service-card summary {
+  display: list-item;
+  padding: var(--space-lg);
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.service-card summary:hover {
+  background: var(--color-surface);
+}
+
+.service-card[open] summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.service-content {
+  padding: var(--space-lg);
+}
+
+.service-content p {
+  margin-bottom: var(--space-md);
+}
+
+.service-content ul {
+  padding-left: 1.25rem;
+  margin-bottom: var(--space-lg);
+}
+
+.service-content li {
+  margin-bottom: var(--space-xs);
+}
+
+.service-content a {
+  font-weight: 700;
+}
+
+/* Benefits */
+
+.benefits {
+  background: var(--color-surface);
+}
+
+.benefits-grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.benefit-card {
+  padding: var(--space-lg);
+}
+
+.benefit-card h3 {
+  margin-bottom: var(--space-sm);
+}
+
+.benefit-card p {
+  margin-bottom: 0;
+}
+
+/* How It Works */
+
+.how-it-works {
+  background: var(--color-bg);
+}
+
+.workflow-steps {
+  display: grid;
+  gap: var(--space-md);
+  padding: 0;
+  list-style: none;
+  counter-reset: workflow;
+}
+
+.workflow-steps li {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-lg);
+  padding-top: 4rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  counter-increment: workflow;
+}
+
+.workflow-steps li::before {
+  content: counter(workflow);
+  position: absolute;
+  top: var(--space-md);
+  left: var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+}
+
+.workflow-steps h3 {
+  margin-bottom: var(--space-sm);
+}
+
+.workflow-steps p {
+  margin-bottom: 0;
+}
+
+@media (max-width: 359px) {
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .hero-actions .btn {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+
+  .hero-actions .btn {
+    flex: 0 0 auto;
+  }
+
+  .service-jumps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .benefits-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .workflow-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+  }
+
+  .service-card {
+    transition:
+      transform var(--transition),
+      box-shadow var(--transition);
+  }
+
+  .service-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
