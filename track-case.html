@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta
+    name="description"
+    content="Check the demonstration status of a dental laboratory case reference."
+  >
+  <title>Track a Case | Dental Lab Demo</title>
+
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages/tracking.css">
+
+  <script type="module" src="./js/features/cases/case-tracking.js"></script>
+</head>
+<body id="top">
+  <div id="header-slot"></div>
+
+  <main>
+    <section id="track-case" class="track-case">
+      <div class="section-heading">
+        <p class="eyebrow">CASE STATUS DEMO</p>
+        <h2>Track Your Case</h2>
+        <p>Enter a demonstration case ID to check its status.</p>
+      </div>
+
+      <form id="track-form" novalidate>
+        <div class="form-group">
+          <label for="case-id">Case Reference Number</label>
+          <input
+            id="case-id"
+            name="case_id"
+            type="text"
+            placeholder="DL-2026-0001"
+            maxlength="50"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn">Check Case Status</button>
+      </form>
+
+      <div id="track-result" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+</body>
+</html>
