@@ -248,14 +248,23 @@ function getSelectedToothIds() {
   return ids.sort((a, b) => a - b);
 }
 
-function formatTeethSummaryHtml(selectedTeeth = []) {
-  if (!selectedTeeth.length) return '—';
-  const upper = selectedTeeth.filter((n) => n >= 11 && n <= 28);
-  const lower = selectedTeeth.filter((n) => n >= 31 && n <= 48);
+function formatTeethSummaryHtml(selectedTeeth = [], rawToothNumbers = '') {
+  const fromSelection = Array.isArray(selectedTeeth) ? selectedTeeth : [];
+  const fromInput = String(rawToothNumbers || '')
+    .split(/[\s,;]+/)
+    .map((token) => Number(token.trim()))
+    .filter((num) => Number.isInteger(num) && num >= 11 && num <= 48);
+
+  const combined = fromSelection.length ? fromSelection : fromInput;
+  if (!combined.length) return '—';
+
+  const unique = [...new Set(combined)].sort((a, b) => a - b);
+  const upper = unique.filter((n) => n >= 11 && n <= 28);
+  const lower = unique.filter((n) => n >= 31 && n <= 48);
   const parts = [];
   if (upper.length) parts.push(`<strong>Upper:</strong> ${upper.join(', ')}`);
   if (lower.length) parts.push(`<strong>Lower:</strong> ${lower.join(', ')}`);
-  return `${parts.join(' · ')} <span>(${selectedTeeth.length} selected)</span>`;
+  return `${parts.join(' · ')} <span>(${unique.length} selected)</span>`;
 }
 
 function syncChartFromToothInput() {
@@ -681,7 +690,7 @@ function renderReviewSummary() {
       <div><dt>Contact</dt><dd>${escapeHtml(data.contactEmail || '—')}${data.contactPhone ? ` · ${escapeHtml(data.contactPhone)}` : ''}</dd></div>
       <div><dt>Patient Ref</dt><dd>${escapeHtml(data.patientRef || '—')}</dd></div>
       <div><dt>Category</dt><dd>${escapeHtml(data.caseType || '—')}</dd></div>
-      <div><dt>Teeth (FDI)</dt><dd>${formatTeethSummaryHtml(data.selectedTeeth)}</dd></div>
+      <div><dt>Teeth (FDI)</dt><dd>${formatTeethSummaryHtml(data.selectedTeeth, data.toothNumbers)}</dd></div>
       <div><dt>Shade / Stump</dt><dd>${escapeHtml(data.shade || '—')} / ${escapeHtml(data.stumpShade || '—')}</dd></div>
       <div><dt>Due Date</dt><dd>${escapeHtml(data.dueDate || '—')}</dd></div>
       <div><dt>Web Rx Specs</dt><dd>${escapeHtml(data.rxChecklist.join(', ') || '—')}</dd></div>
