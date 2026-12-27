@@ -142,7 +142,8 @@
 }
 
 /* Interactive FDI Odontogram (scoped inside case-form) */
-.odontogram-panel {
+.odontogram-panel,
+.review-odontogram {
   --odo-bg: #dce3df;
   --odo-primary: #214e44;
   --odo-hover: rgba(33, 78, 68, 0.08);
@@ -155,17 +156,12 @@
   --odo-check-checked-bg: #edf3f0;
   --odo-bar-bg: rgba(255, 255, 255, 0.75);
   --odo-bar-border: rgba(33, 78, 68, 0.16);
-
-  margin: 0.75rem 0 1.25rem;
-  padding: 0.85rem;
-  border-radius: 16px;
-  background-color: var(--odo-bg);
-  color: var(--odo-primary);
-  border: 1px solid var(--color-border);
 }
 
 :root[data-theme="dark"] .odontogram-panel,
-html[data-theme="dark"] .odontogram-panel {
+html[data-theme="dark"] .odontogram-panel,
+:root[data-theme="dark"] .review-odontogram,
+html[data-theme="dark"] .review-odontogram {
   --odo-bg: var(--color-surface);
   --odo-primary: var(--color-text);
   --odo-hover: var(--color-accent-soft);
@@ -181,7 +177,8 @@ html[data-theme="dark"] .odontogram-panel {
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme]) .odontogram-panel {
+  html:not([data-theme]) .odontogram-panel,
+  html:not([data-theme]) .review-odontogram {
     --odo-bg: var(--color-surface);
     --odo-primary: var(--color-text);
     --odo-hover: var(--color-accent-soft);
@@ -195,6 +192,15 @@ html[data-theme="dark"] .odontogram-panel {
     --odo-bar-bg: var(--color-card);
     --odo-bar-border: var(--color-border);
   }
+}
+
+.odontogram-panel {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.85rem;
+  border-radius: 16px;
+  background-color: var(--odo-bg);
+  color: var(--odo-primary);
+  border: 1px solid var(--color-border);
 }
 
 .chart-stage {
@@ -309,7 +315,7 @@ html[data-theme="dark"] .odontogram-panel {
 
 .tooth-checkbox:focus-visible {
   border-color: var(--odo-primary);
-  box-shadow: 0 0 0 3px var(--color-accent-soft);
+  box-shadow: 0 0 0 3px var(--odo-accent-soft);
 }
 
 .tooth-checkbox:active {
@@ -363,11 +369,13 @@ html[data-theme="dark"] .odontogram-panel {
   border-radius: 6px;
   object-fit: cover;
 }
+
 .review-odontogram {
   margin-top: 0.65rem;
   padding: 0.65rem;
   border-radius: 12px;
-  background: var(--odo-bg, var(--color-surface));
+  background: var(--odo-bg);
+  color: var(--odo-primary);
   border: 1px solid var(--color-border);
 }
 
@@ -380,14 +388,24 @@ html[data-theme="dark"] .odontogram-panel {
   pointer-events: none;
 }
 
+.review-odontogram .tooth-group {
+  cursor: default;
+}
+
 .review-odontogram .tooth-group:not(.is-selected) {
   opacity: 0.35;
 }
 
 .review-odontogram .tooth-number {
   font-size: 19px;
+  cursor: default;
 }
 
+#review-summary .teeth-count {
+  color: var(--color-muted);
+  font-size: 0.88em;
+  font-weight: 600;
+}
 
 .turnaround-card {
   margin-top: 1.5rem;
