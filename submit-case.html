@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta
+    name="description"
+    content="Submit a demonstration dental laboratory case for clinics and dentists."
+  >
+  <title>Submit a Case | Dental Lab Demo</title>
+
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages/case-form.css">
+
+  <script type="module" src="./js/features/cases/submit-case.js"></script>
+</head>
+<body id="top">
+  <div id="header-slot"></div>
+
+  <main>
+    <section id="submit-case" class="submit-case">
+      <div class="section-heading">
+        <p class="eyebrow">CASE MANAGEMENT DEMO</p>
+        <h2>Submit a Case</h2>
+        <p>Experience a simplified digital case submission workflow.</p>
+      </div>
+
+      <div class="demo-notice" role="note">
+        <strong>Prototype only.</strong>
+        This form is for demonstration purposes. Do not enter real patient information
+        or confidential clinical records.
+      </div>
+
+      <form id="case-form" novalidate>
+        <div class="form-group">
+          <label for="clinic-name">Clinic Name</label>
+          <input
+            id="clinic-name"
+            name="clinic_name"
+            type="text"
+            autocomplete="organization"
+            maxlength="120"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="contact-email">Contact Email</label>
+          <input
+            id="contact-email"
+            name="contact_email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="case-type">Restoration Type</label>
+          <select id="case-type" name="case_type" required>
+            <option value="">Select restoration type</option>
+            <option value="crown">Crown / Bridge</option>
+            <option value="implant">Implant Restoration</option>
+            <option value="denture">Denture</option>
+            <option value="appliance">Dental Appliance</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="case-notes">Case Notes</label>
+          <textarea
+            id="case-notes"
+            name="notes"
+            rows="4"
+            maxlength="1000"
+            placeholder="Describe the restoration requirements. Do not include patient identifiers."
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn">Submit Demo Case</button>
+      </form>
+
+      <div id="form-result" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+</body>
+</html>
