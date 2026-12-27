@@ -1,5 +1,9 @@
 /* Header */
 
+#header-slot [hidden] {
+  display: none !important;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -8,6 +12,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
+  flex-wrap: wrap;
   min-height: var(--header-height);
   padding: 0.75rem var(--space-md);
   background: var(--color-bg);
@@ -15,6 +20,10 @@
 }
 
 .logo {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-text);
   font-size: 0.95rem;
   font-weight: 800;
@@ -30,6 +39,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  flex-shrink: 0;
   gap: var(--space-sm);
   min-width: 0;
 }
@@ -100,6 +111,7 @@
   min-height: 40px;
   padding: 0.5rem 0.75rem;
   font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .btn-secondary {
@@ -220,6 +232,32 @@
   display: inline-block;
   margin-top: var(--space-sm);
   font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .site-header {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .logo {
+    font-size: 0.85rem;
+  }
+
+  .site-header nav {
+    gap: 0.35rem;
+  }
+
+  .btn-small {
+    min-height: 36px;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.75rem;
+  }
+
+  #theme-toggle {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 @media (max-width: 359px) {
