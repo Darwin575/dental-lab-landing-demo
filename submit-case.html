@@ -30,9 +30,12 @@
   <main>
     <section id="submit-case" class="submit-case">
       <div class="section-heading">
-        <p class="eyebrow">CASE MANAGEMENT DEMO</p>
-        <h2>Submit a Case</h2>
-        <p>First-time intake &amp; case submission — no clinic account required to start.</p>
+        <p class="eyebrow">CLIENT SERVICES · DEMO</p>
+        <h2>Submit a Case Online</h2>
+        <p>
+          Complete the required fields below to submit a demo case digitally. For DICOM/CBCT
+          data or files larger than 10 MB, paste a share link in Step 3.
+        </p>
       </div>
 
       <div class="demo-notice" role="note">
@@ -40,21 +43,20 @@
         Demonstration workflow. Do not enter real patient identifiers or confidential records.
       </div>
 
-      <aside class="preflight-strip" aria-label="Submission expectations">
-        <p><strong>Turnaround:</strong> 5–9 business days from receipt</p>
-        <p><strong>Rx Upload:</strong> 1 PDF or image of filled Rx sheet</p>
-        <p><strong>Scans / Over 10 MB:</strong> 1 scan/photo slot + share link in Step 3</p>
-      </aside>
+      <div class="preflight-actions">
+        <a class="btn btn-secondary" href="./assets/rx-form-ph.pdf" download>Download Rx Form</a>
+        <span class="field-hint">Spark Plan demo: files preview locally; metadata + links save to Firestore.</span>
+      </div>
 
       <nav class="step-indicator" aria-label="Case submission steps">
         <button type="button" class="step-tab is-active" data-step-target="1" aria-current="step">
-          1. Clinic &amp; PRC
+          Basic Information
         </button>
         <button type="button" class="step-tab" data-step-target="2">
-          2. Restoration Specs
+          Patient Information
         </button>
         <button type="button" class="step-tab" data-step-target="3">
-          3. Rx, Scan &amp; Review
+          Scans &amp; Review
         </button>
       </nav>
 
@@ -63,125 +65,212 @@
       </div>
 
       <form id="case-form" novalidate>
-        <!-- Step 1: Clinic & PRC Snapshot -->
+        <!-- Step 1: Basic Information (matches reference Step 1 + PRC) -->
         <fieldset class="wizard-step is-active" data-step="1">
-          <legend>Step 1 — Clinic &amp; Eligibility Snapshot</legend>
+          <legend>Step 1 — Basic Information</legend>
 
           <div class="demo-notice" role="note" aria-label="What to prepare">
             <strong>Before you start — what you'll need:</strong>
             <ul>
-              <li><strong>Required:</strong> Clinic Name, Dentist Name, PRC License (4–10 digits), Contact Email, Patient Reference/Code (no full name), and Restoration Category.</li>
-              <li><strong>Optional:</strong> Mobile/Viber, Region, FDI tooth chart selection (11–48), shade, stump shade, due date, web Rx checklist, and notes.</li>
-              <li><strong>Files (Step 3):</strong> Single Rx upload (PDF/JPG/PNG) and single scan/photo file (metadata only on Spark); use a share link for CBCT/DICOM or files over 10 MB.</li>
+              <li><strong>Required:</strong> Country, Region, Clinic Name, Dentist Name, Contact Email, PRC License (4–10 digits), Patient Reference/Code, and Restoration Category.</li>
+              <li><strong>Optional:</strong> Phone/Viber, Practice Address, Monthly Case Volume, FDI tooth chart selection (11–48), shade, stump shade, due date, and web Rx checklist.</li>
+              <li><strong>Files (Step 3):</strong> Single-file slots for Rx, Bite, Upper, Lower, Pre-Op, and Photos (metadata only on Spark); use a share link for CBCT/DICOM or files over 10 MB.</li>
             </ul>
           </div>
 
-          <div class="form-group">
-            <label for="clinic-name">Clinic Name</label>
-            <input
-              id="clinic-name"
-              name="clinic_name"
-              type="text"
-              autocomplete="organization"
-              maxlength="120"
-              required
-            >
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="country">Country</label>
+              <select id="country" name="country" required>
+                <option value="Philippines" selected>Philippines</option>
+                <option value="Australia">Australia</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="region">Region</label>
+              <select id="region" name="region">
+                <option value="">Select one...</option>
+                <option value="NCR">NCR (Metro Manila)</option>
+                <option value="Region X">Region X (Northern Mindanao)</option>
+                <option value="Region VII">Region VII (Central Visayas)</option>
+                <option value="Region IV-A">Region IV-A (CALABARZON)</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
           </div>
 
-          <div class="form-group">
-            <label for="dentist-name">Dentist Name</label>
-            <input
-              id="dentist-name"
-              name="dentist_name"
-              type="text"
-              autocomplete="name"
-              maxlength="120"
-              required
-            >
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="clinic-name">Clinic Name</label>
+              <input
+                id="clinic-name"
+                name="clinic_name"
+                type="text"
+                autocomplete="organization"
+                maxlength="120"
+                placeholder="e.g., XYZ Dental Clinic"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="dentist-name">Dentist Name</label>
+              <input
+                id="dentist-name"
+                name="dentist_name"
+                type="text"
+                autocomplete="name"
+                maxlength="120"
+                placeholder="e.g., Dr. Santos"
+                required
+              >
+            </div>
           </div>
 
-          <div class="form-group">
-            <label for="prc-license">PRC License Number</label>
-            <input
-              id="prc-license"
-              name="prc_license_number"
-              type="text"
-              inputmode="numeric"
-              maxlength="20"
-              placeholder="e.g., 0123456"
-              required
-            >
-          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="contact-email">Email</label>
+              <input
+                id="contact-email"
+                name="contact_email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+                placeholder="example@email.com"
+                required
+              >
+            </div>
 
-          <div class="form-group">
-            <label for="contact-email">Contact Email</label>
-            <input
-              id="contact-email"
-              name="contact_email"
-              type="email"
-              autocomplete="email"
-              maxlength="254"
-              required
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="contact-phone">Mobile / Viber Number</label>
-            <input
-              id="contact-phone"
-              name="contact_phone"
-              type="tel"
-              autocomplete="tel"
-              maxlength="30"
-              placeholder="+63 9XX XXX XXXX"
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="region">Region (Philippines)</label>
-            <select id="region" name="region">
-              <option value="">Select region</option>
-              <option value="NCR">NCR (Metro Manila)</option>
-              <option value="Region X">Region X (Northern Mindanao)</option>
-              <option value="Region VII">Region VII (Central Visayas)</option>
-              <option value="Region IV-A">Region IV-A (CALABARZON)</option>
-              <option value="Other">Other</option>
-            </select>
+            <div class="form-group">
+              <label for="contact-phone">Phone / Viber Number</label>
+              <input
+                id="contact-phone"
+                name="contact_phone"
+                type="tel"
+                autocomplete="tel"
+                maxlength="30"
+                placeholder="+63 9XX XXX XXXX"
+              >
+            </div>
           </div>
 
           <div class="wizard-actions">
             <button type="button" class="btn" data-next-step="2">
-              Next: Restoration Specs
+              Next: Patient Info &amp; Specs
             </button>
           </div>
         </fieldset>
 
-        <!-- Step 2: Structured Restoration Specs + Odontogram + Web Rx Checklist -->
+        <!-- Step 2: Patient Information, Practice Details, Rx Upload & Odontogram -->
         <fieldset class="wizard-step" data-step="2" hidden>
-          <legend>Step 2 — Restoration &amp; Case Specs</legend>
+          <legend>Step 2 — Patient Information &amp; Restoration Specs</legend>
 
-          <div class="form-group">
-            <label for="patient-ref">Patient Reference / Code</label>
-            <input
-              id="patient-ref"
-              name="patient_ref"
-              type="text"
-              maxlength="60"
-              placeholder="e.g., PT-042 (no full name)"
-              required
-            >
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="patient-ref">Patient Reference / Code</label>
+              <input
+                id="patient-ref"
+                name="patient_ref"
+                type="text"
+                maxlength="60"
+                placeholder="e.g., PT-042 (demo code)"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="rx-file">Upload Rx Sheet (PDF, JPG, PNG, STL, PLY)</label>
+              <input
+                id="rx-file"
+                name="rx_file"
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,.stl,.ply"
+              >
+              <div id="rx-file-preview" class="file-preview-list" aria-live="polite"></div>
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="case-type">Restoration / Appliance Category</label>
-            <select id="case-type" name="case_type" required>
-              <option value="">Select category</option>
-              <option value="crown_bridge_veneer">Fixed: Crown / Bridge / Veneer</option>
-              <option value="implant">Implant Restoration</option>
-              <option value="removable_denture">Removable / Denture</option>
-              <option value="ortho_appliance">Orthodontic Appliance</option>
-              <option value="occlusal_splint">Occlusal Splint / Guard</option>
-            </select>
+            <label for="bite-scan-file">Bite Registration (Optional · STL, PLY, OBJ)</label>
+            <input
+              id="bite-scan-file"
+              name="bite_scan_file"
+              type="file"
+              accept=".stl,.ply,.obj"
+            >
+            <small class="field-hint">Single file slot to prevent accidental mobile overwrites.</small>
+            <div id="bite-scan-preview" class="file-preview-list" aria-live="polite"></div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="practice-name">Practice Name</label>
+              <input
+                id="practice-name"
+                name="practice_name"
+                type="text"
+                maxlength="120"
+                placeholder="Practice Name"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="prc-license">PRC License Number</label>
+              <input
+                id="prc-license"
+                name="prc_license_number"
+                type="text"
+                inputmode="numeric"
+                maxlength="20"
+                placeholder="e.g., 0123456"
+                required
+              >
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="practice-address">Practice Address</label>
+              <input
+                id="practice-address"
+                name="practice_address"
+                type="text"
+                maxlength="200"
+                placeholder="Street, City / Municipality"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="monthly-volume">Monthly Case Volume</label>
+              <select id="monthly-volume" name="monthly_volume">
+                <option value="">Select one...</option>
+                <option value="1-10">1–10 cases</option>
+                <option value="11-30">11–30 cases</option>
+                <option value="31-60">31–60 cases</option>
+                <option value="60+">60+ cases</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="case-type">Restoration / Appliance Category</label>
+              <select id="case-type" name="case_type" required>
+                <option value="">Select category</option>
+                <option value="crown_bridge_veneer">Fixed: Crown / Bridge / Veneer</option>
+                <option value="implant">Implant Restoration</option>
+                <option value="removable_denture">Removable / Denture</option>
+                <option value="ortho_appliance">Orthodontic Appliance</option>
+                <option value="occlusal_splint">Occlusal Splint / Guard</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="due-date">Requested Due Date</label>
+              <input id="due-date" name="due_date" type="date">
+            </div>
           </div>
 
           <div class="form-group">
@@ -203,24 +292,8 @@
                 viewBox="0 0 720 920"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <line
-                  x1="360"
-                  y1="292"
-                  x2="360"
-                  y2="635"
-                  stroke="#214e44"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                />
-                <line
-                  x1="205"
-                  y1="468"
-                  x2="515"
-                  y2="468"
-                  stroke="#214e44"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                />
+                <line x1="360" y1="292" x2="360" y2="635" stroke="#214e44" stroke-width="2.2" stroke-linecap="round" />
+                <line x1="205" y1="468" x2="515" y2="468" stroke="#214e44" stroke-width="2.2" stroke-linecap="round" />
                 <text x="360" y="274" class="arch-label">Upper</text>
                 <text x="360" y="657" class="arch-label">Lower</text>
                 <g id="teethLayer"></g>
@@ -230,15 +303,8 @@
             </div>
 
             <div class="control-bar">
-              <div id="selectionSummary" class="selection-summary">
-                Selected: None (0)
-              </div>
-              <button
-                id="clearAllBtn"
-                type="button"
-                class="btn btn-small btn-secondary"
-                disabled
-              >
+              <div id="selectionSummary" class="selection-summary">Selected: None (0)</div>
+              <button id="clearAllBtn" type="button" class="btn btn-small btn-secondary" disabled>
                 Clear All
               </button>
             </div>
@@ -247,45 +313,13 @@
           <div class="form-grid-2">
             <div class="form-group">
               <label for="shade">Shade</label>
-              <input
-                id="shade"
-                name="shade"
-                type="text"
-                maxlength="40"
-                placeholder="e.g., A2, BL3"
-              >
+              <input id="shade" name="shade" type="text" maxlength="40" placeholder="e.g., A2, BL3">
             </div>
 
             <div class="form-group">
               <label for="stump-shade">Stump / Prep Shade</label>
-              <input
-                id="stump-shade"
-                name="stump_shade"
-                type="text"
-                maxlength="40"
-                placeholder="e.g., ND3, A3"
-              >
+              <input id="stump-shade" name="stump_shade" type="text" maxlength="40" placeholder="e.g., ND3, A3">
             </div>
-          </div>
-
-          <div class="form-group">
-            <label for="due-date">Requested Due Date</label>
-            <input
-              id="due-date"
-              name="due_date"
-              type="date"
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="case-notes">Instructions &amp; Rx Notes</label>
-            <textarea
-              id="case-notes"
-              name="notes"
-              rows="4"
-              maxlength="1000"
-              placeholder="Material preference (e.g., Zirconia, E.max, PFM, Valplast), margin/contact notes, or no-clearance action."
-            ></textarea>
           </div>
 
           <details class="rx-web-checklist">
@@ -333,51 +367,44 @@
             </fieldset>
           </details>
 
-          <p class="secondary-note">
-            Prefer paper? <a href="./assets/rx-form-ph.pdf" download>Download Rx PDF</a>
-            (note: current file uses AU Rx layout; upload your filled copy in Step 3).
-          </p>
-
           <div class="wizard-actions">
             <button type="button" class="btn btn-secondary" data-prev-step="1">Back</button>
-            <button type="button" class="btn" data-next-step="3">Next: Rx, Scan &amp; Review</button>
+            <button type="button" class="btn" data-next-step="3">Final Step: Scans &amp; Review</button>
           </div>
         </fieldset>
 
-        <!-- Step 3: Single-File Rx Upload, Single Scan Slot, Link & Review -->
+        <!-- Step 3: Single-File Scan Slots, Notes, Share Link & Review -->
         <fieldset class="wizard-step" data-step="3" hidden>
-          <legend>Step 3 — Rx Upload, Scan Slot &amp; Review</legend>
+          <legend>Step 3 — Scans, Case Notes &amp; Review</legend>
 
-          <div class="form-group">
-            <label for="rx-file">Filled Rx Sheet (Single File)</label>
-            <input
-              id="rx-file"
-              name="rx_file"
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-            >
-            <small class="field-hint">
-              One PDF or photo of the completed Rx sheet (metadata recorded on Spark Plan).
-            </small>
-            <div id="rx-file-preview" class="file-preview-list" aria-live="polite"></div>
+          <div class="upload-slots-grid">
+            <div class="form-group">
+              <label for="upper-scan-file">Upper Scans (STL, PLY, OBJ)</label>
+              <input id="upper-scan-file" name="upper_scan_file" type="file" accept=".stl,.ply,.obj">
+              <div id="upper-scan-preview" class="file-preview-list" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="lower-scan-file">Lower Scans (STL, PLY, OBJ)</label>
+              <input id="lower-scan-file" name="lower_scan_file" type="file" accept=".stl,.ply,.obj">
+              <div id="lower-scan-preview" class="file-preview-list" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="preop-scan-file">Pre-Op Scans (STL, PLY, OBJ)</label>
+              <input id="preop-scan-file" name="preop_scan_file" type="file" accept=".stl,.ply,.obj">
+              <div id="preop-scan-preview" class="file-preview-list" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="photo-file">Case Photos (PNG, JPG, PDF)</label>
+              <input id="photo-file" name="photo_file" type="file" accept=".png,.jpg,.jpeg,.pdf">
+              <div id="photo-file-preview" class="file-preview-list" aria-live="polite"></div>
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="scan-file">Digital Scan or Case Photo (Single File)</label>
-            <input
-              id="scan-file"
-              name="scan_file"
-              type="file"
-              accept=".stl,.ply,.obj,.jpg,.jpeg,.png,.pdf"
-            >
-            <small class="field-hint">
-              One file per submission to avoid accidental mobile overwrites.
-            </small>
-            <div id="scan-file-preview" class="file-preview-list" aria-live="polite"></div>
-          </div>
-
-          <div class="form-group">
-            <label for="external-file-link">DICOM / CBCT / Extra Scans / Over-10 MB Link</label>
+            <label for="external-file-link">DICOM / CBCT / Over-10 MB Share Link</label>
             <input
               id="external-file-link"
               name="external_file_link"
@@ -387,17 +414,54 @@
             >
           </div>
 
+          <div class="form-group">
+            <label for="case-notes">Additional Case Notes</label>
+            <textarea
+              id="case-notes"
+              name="notes"
+              rows="4"
+              maxlength="1000"
+              placeholder="Provide any additional case notes..."
+            ></textarea>
+          </div>
+
           <div id="review-summary" class="review-summary" aria-live="polite"></div>
 
           <div class="wizard-actions">
             <button type="button" class="btn btn-secondary" data-prev-step="2">Back</button>
             <button type="button" id="save-draft-btn" class="btn btn-secondary">Save Draft</button>
-            <button type="submit" class="btn" disabled>Submit Demo Case</button>
+            <button type="submit" class="btn" disabled>Send Case</button>
           </div>
         </fieldset>
       </form>
 
       <div id="form-result" role="status" aria-live="polite"></div>
+
+      <section class="turnaround-card" aria-label="Average Turnaround Times">
+        <h3>Average Turnaround Times</h3>
+        <p>
+          Confirmation is sent upon receipt and again when dispatch begins. For CBCT/DICOM or files
+          over 10 MB, include a share link above.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Material Type</th>
+              <th scope="col">Turnaround</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Zirconia Crowns, IPS e.max Crowns, Gold Crowns, Occlusal Splints, Mouthguards</td>
+              <td>5–9 business days from receipt</td>
+            </tr>
+            <tr>
+              <td>Diagnostic Wax-Up</td>
+              <td>2 in-lab days</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
     </section>
   </main>
 
