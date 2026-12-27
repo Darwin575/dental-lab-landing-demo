@@ -1,6 +1,90 @@
-/* Stepper tabs + checkmark state */
-.step-tab.is-complete {
-  border-color: var(--color-success, #214e44);
+/* Stepper tabs + timeline state */
+.step-indicator {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  position: relative;
+  margin: 1.25rem 0 1rem;
+}
+
+.step-indicator::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  z-index: 0;
+}
+
+.step-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.78rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.step-tab::before {
+  content: attr(data-step-target);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: #14221d;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  color: inherit;
+}
+
+.step-tab.is-active::before {
+  border-color: #5eead4;
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.18);
+}
+
+.step-tab.is-complete::before {
+  content: '✓';
+  background: #10b981;
+  border-color: #10b981;
+  color: #052e16;
+}
+
+.preflight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.turnaround-jump {
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.upload-slots-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+  .upload-slots-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .form-grid-2 {
@@ -225,6 +309,36 @@
   font-weight: 700;
   color: var(--odo-primary);
   word-break: break-word;
+}
+
+.file-preview-thumb {
+  display: block;
+  max-width: 140px;
+  max-height: 96px;
+  margin-top: 0.35rem;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.turnaround-card {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(33, 78, 68, 0.2);
+}
+
+.turnaround-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+}
+
+.turnaround-card th,
+.turnaround-card td {
+  text-align: left;
+  padding: 0.5rem 0.4rem;
+  border-top: 1px solid rgba(33, 78, 68, 0.16);
+  font-size: 0.9rem;
 }
 
 @media (max-width: 520px) {
