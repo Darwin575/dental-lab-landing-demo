@@ -45,6 +45,9 @@
 
       <div class="preflight-actions">
         <a class="btn btn-secondary" href="./assets/rx-form-ph.pdf" download>Download Rx Form</a>
+        <a class="turnaround-jump" href="#turnaround-times">
+          Avg. Turnaround: 5–9 days (Wax-up: 2 days) ↓
+        </a>
         <span class="field-hint">Spark Plan demo: files preview locally; metadata + links save to Firestore.</span>
       </div>
 
@@ -65,7 +68,7 @@
       </div>
 
       <form id="case-form" novalidate>
-        <!-- Step 1: Basic Information (matches reference Step 1 + PRC) -->
+        <!-- Step 1: Basic Information -->
         <fieldset class="wizard-step is-active" data-step="1">
           <legend>Step 1 — Basic Information</legend>
 
@@ -270,6 +273,7 @@
             <div class="form-group">
               <label for="due-date">Requested Due Date</label>
               <input id="due-date" name="due_date" type="date">
+              <small id="due-date-warning" class="field-hint" role="status" aria-live="polite"></small>
             </div>
           </div>
 
@@ -437,7 +441,7 @@
 
       <div id="form-result" role="status" aria-live="polite"></div>
 
-      <section class="turnaround-card" aria-label="Average Turnaround Times">
+      <section id="turnaround-times" class="turnaround-card" aria-label="Average Turnaround Times">
         <h3>Average Turnaround Times</h3>
         <p>
           Confirmation is sent upon receipt and again when dispatch begins. For CBCT/DICOM or files
