@@ -40,7 +40,7 @@ export function renderHeader(targetSelector = '#header-slot') {
       <nav aria-label="Main navigation">
         <a href="./index.html#services">Services</a>
         <a href="./track-case.html">Track Case</a>
-        <a id="nav-auth-link" href="./login.html">Sign In</a>
+        <a id="nav-auth-link" href="./login.html" class="btn btn-small btn-secondary">Sign In</a>
         <button id="nav-signout-btn" type="button" class="btn btn-small btn-secondary" hidden>
           Sign Out
         </button>
