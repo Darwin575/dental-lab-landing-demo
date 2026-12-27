@@ -60,6 +60,15 @@
         <fieldset class="wizard-step is-active" data-step="1">
           <legend>Step 1 — Clinic &amp; Eligibility Snapshot</legend>
 
+          <div class="demo-notice" role="note" aria-label="What to prepare">
+            <strong>Before you start — what you'll need:</strong>
+            <ul>
+              <li><strong>Required:</strong> Clinic Name, Dentist Name, PRC License (4–10 digits), Contact Email, Patient Reference/Code (no full name), and Restoration Type.</li>
+              <li><strong>Optional:</strong> Mobile/Viber, Region, FDI Tooth Numbers, Shade, and Case Notes.</li>
+              <li><strong>Files (Step 3):</strong> STL, PLY, OBJ, JPG, PNG, or PDF metadata; files over 10 MB or CBCT/DICOM require a share link.</li>
+            </ul>
+          </div>
+
           <div class="form-group">
             <label for="clinic-name">Clinic Name</label>
             <input
@@ -246,7 +255,7 @@
           <div class="wizard-actions">
             <button type="button" class="btn btn-secondary" data-prev-step="2">Back</button>
             <button type="button" id="save-draft-btn" class="btn btn-secondary">Save Draft</button>
-            <button type="submit" class="btn">Submit Demo Case</button>
+            <button type="submit" class="btn" disabled>Submit Demo Case</button>
           </div>
         </fieldset>
       </form>
