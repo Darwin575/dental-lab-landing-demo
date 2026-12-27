@@ -32,6 +32,21 @@ const FILE_SLOTS = [
   { key: 'photo', inputId: 'photo-file', previewId: 'photo-file-preview', label: 'Case Photo' },
 ];
 
+const FDI_TOOTH_NAMES = {
+  11: 'UR Central incisor', 12: 'UR Lateral incisor', 13: 'UR Canine',
+  14: 'UR 1st premolar', 15: 'UR 2nd premolar', 16: 'UR 1st molar',
+  17: 'UR 2nd molar', 18: 'UR 3rd molar',
+  21: 'UL Central incisor', 22: 'UL Lateral incisor', 23: 'UL Canine',
+  24: 'UL 1st premolar', 25: 'UL 2nd premolar', 26: 'UL 1st molar',
+  27: 'UL 2nd molar', 28: 'UL 3rd molar',
+  31: 'LL Central incisor', 32: 'LL Lateral incisor', 33: 'LL Canine',
+  34: 'LL 1st premolar', 35: 'LL 2nd premolar', 36: 'LL 1st molar',
+  37: 'LL 2nd molar', 38: 'LL 3rd molar',
+  41: 'LR Central incisor', 42: 'LR Lateral incisor', 43: 'LR Canine',
+  44: 'LR 1st premolar', 45: 'LR 2nd premolar', 46: 'LR 1st molar',
+  47: 'LR 2nd molar', 48: 'LR 3rd molar',
+};
+
 const TOOTH_SHAPES = {
   incisor: {
     outline:
@@ -248,7 +263,7 @@ function getSelectedToothIds() {
   return ids.sort((a, b) => a - b);
 }
 
-function formatTeethSummaryHtml(selectedTeeth = [], rawToothNumbers = '') {
+function normalizeToothIds(selectedTeeth = [], rawToothNumbers = '') {
   const fromSelection = Array.isArray(selectedTeeth) ? selectedTeeth : [];
   const fromInput = String(rawToothNumbers || '')
     .split(/[\s,;]+/)
@@ -256,15 +271,59 @@ function formatTeethSummaryHtml(selectedTeeth = [], rawToothNumbers = '') {
     .filter((num) => Number.isInteger(num) && num >= 11 && num <= 48);
 
   const combined = fromSelection.length ? fromSelection : fromInput;
-  if (!combined.length) return '—';
+  return [...new Set(combined)].sort((a, b) => a - b);
+}
 
-  const unique = [...new Set(combined)].sort((a, b) => a - b);
+function formatTeethSummaryHtml(selectedTeeth = [], rawToothNumbers = '') {
+  const unique = normalizeToothIds(selectedTeeth, rawToothNumbers);
+  if (!unique.length) return '—';
+
+  const formatArch = (list) =>
+    list
+      .map((n) => {
+        const name = FDI_TOOTH_NAMES[n];
+        return name
+          ? `${n} <span class="tooth-name">(${escapeHtml(name)})</span>`
+          : String(n);
+      })
+      .join(', ');
+
   const upper = unique.filter((n) => n >= 11 && n <= 28);
   const lower = unique.filter((n) => n >= 31 && n <= 48);
   const parts = [];
-  if (upper.length) parts.push(`<strong>Upper:</strong> ${upper.join(', ')}`);
-  if (lower.length) parts.push(`<strong>Lower:</strong> ${lower.join(', ')}`);
-  return `${parts.join(' · ')} <span>(${unique.length} selected)</span>`;
+  if (upper.length) parts.push(`<div><strong>Upper:</strong> ${formatArch(upper)}</div>`);
+  if (lower.length) parts.push(`<div><strong>Lower:</strong> ${formatArch(lower)}</div>`);
+  return `${parts.join('')}<div class="teeth-count">${unique.length} selected</div>`;
+}
+
+function renderReviewOdontogramHtml(selectedTeeth = [], rawToothNumbers = '') {
+  const unique = normalizeToothIds(selectedTeeth, rawToothNumbers);
+  if (!unique.length) return '';
+
+  const selectedSet = new Set(unique);
+  const teethMarkup = ALL_TEETH.map((tooth) => {
+    const shape = TOOTH_SHAPES[tooth.type];
+    const isSelected = selectedSet.has(tooth.id);
+    const transform = `translate(${tooth.tx}, ${tooth.ty}) rotate(${tooth.rot}) scale(${tooth.scaleX}, ${tooth.scaleY})`;
+
+    return `
+      <g class="tooth-group${isSelected ? ' is-selected' : ''}" transform="${transform}">
+        <path class="tooth-outline" d="${shape.outline}"></path>
+        <path class="tooth-fissure" d="${shape.fissure}"></path>
+      </g>
+      <text class="tooth-number" x="${tooth.nx}" y="${tooth.ny}">${tooth.id}</text>
+    `;
+  }).join('');
+
+  return `
+    <div class="review-odontogram" aria-label="Selected teeth preview">
+      <svg viewBox="0 0 ${VIEW_W} ${VIEW_H}" role="img" aria-label="FDI odontogram review chart">
+        <text class="arch-label" x="${VIEW_W / 2}" y="46">UPPER</text>
+        <text class="arch-label" x="${VIEW_W / 2}" y="${VIEW_H - 46}">LOWER</text>
+        ${teethMarkup}
+      </svg>
+    </div>
+  `;
 }
 
 function syncChartFromToothInput() {
@@ -690,7 +749,13 @@ function renderReviewSummary() {
       <div><dt>Contact</dt><dd>${escapeHtml(data.contactEmail || '—')}${data.contactPhone ? ` · ${escapeHtml(data.contactPhone)}` : ''}</dd></div>
       <div><dt>Patient Ref</dt><dd>${escapeHtml(data.patientRef || '—')}</dd></div>
       <div><dt>Category</dt><dd>${escapeHtml(data.caseType || '—')}</dd></div>
-      <div><dt>Teeth (FDI)</dt><dd>${formatTeethSummaryHtml(data.selectedTeeth, data.toothNumbers)}</dd></div>
+      <div>
+        <dt>Teeth (FDI)</dt>
+        <dd>
+          ${formatTeethSummaryHtml(data.selectedTeeth, data.toothNumbers)}
+          ${renderReviewOdontogramHtml(data.selectedTeeth, data.toothNumbers)}
+        </dd>
+      </div>
       <div><dt>Shade / Stump</dt><dd>${escapeHtml(data.shade || '—')} / ${escapeHtml(data.stumpShade || '—')}</dd></div>
       <div><dt>Due Date</dt><dd>${escapeHtml(data.dueDate || '—')}</dd></div>
       <div><dt>Web Rx Specs</dt><dd>${escapeHtml(data.rxChecklist.join(', ') || '—')}</dd></div>
