@@ -6,6 +6,8 @@ import { auth } from '../firebase/auth-service.js';
 
 const THEME_STORAGE_KEY = 'novadent_theme';
 let unsubscribeAuth = null;
+let headerResizeObserver = null;
+let boundResizeSync = null;
 
 function getPreferredTheme() {
   try {
@@ -54,6 +56,44 @@ function bindThemeToggle(target) {
   });
 }
 
+function syncHeaderHeight(target, headerEl) {
+  if (!headerEl) return;
+  const height = Math.ceil(headerEl.getBoundingClientRect().height);
+  if (height <= 0) return;
+
+  const px = `${height}px`;
+  document.documentElement.style.setProperty('--header-height', px);
+  if (target) {
+    target.style.minHeight = px;
+  }
+}
+
+function bindHeaderHeightSync(target, headerEl) {
+  if (headerResizeObserver) {
+    headerResizeObserver.disconnect();
+    headerResizeObserver = null;
+  }
+  if (boundResizeSync) {
+    window.removeEventListener('resize', boundResizeSync);
+    window.removeEventListener('orientationchange', boundResizeSync);
+    boundResizeSync = null;
+  }
+
+  if (!headerEl) return;
+
+  const runSync = () => syncHeaderHeight(target, headerEl);
+  runSync();
+
+  if (typeof ResizeObserver !== 'undefined') {
+    headerResizeObserver = new ResizeObserver(runSync);
+    headerResizeObserver.observe(headerEl);
+  }
+
+  boundResizeSync = runSync;
+  window.addEventListener('resize', boundResizeSync, { passive: true });
+  window.addEventListener('orientationchange', boundResizeSync, { passive: true });
+}
+
 function isAccountPage() {
   return /(?:dashboard|admin|profile)(?:\.html)?$/i.test(window.location.pathname);
 }
@@ -80,6 +120,7 @@ function bindAuthNavState(target) {
     authLink.textContent = 'Sign In';
     authLink.hidden = false;
     signOutBtn.hidden = true;
+    syncHeaderHeight(target, target.querySelector('.site-header'));
   };
 
   setSignedOut();
@@ -122,6 +163,8 @@ function bindAuthNavState(target) {
       authLink.href = './pending.html';
       authLink.textContent = 'Pending';
     }
+
+    syncHeaderHeight(target, target.querySelector('.site-header'));
   });
 }
 
@@ -157,6 +200,9 @@ export function renderHeader(targetSelector = '#header-slot') {
       </nav>
     </header>
   `;
+
+  const headerEl = target.querySelector('.site-header');
+  bindHeaderHeightSync(target, headerEl);
 
   try {
     bindThemeToggle(target);
