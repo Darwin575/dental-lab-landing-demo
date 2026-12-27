@@ -140,6 +140,7 @@ const state = {
     preop: null,
     photo: null,
   },
+  draftFileMetadata: [],
   previewUrls: {
     rx: null,
     bite: null,
@@ -407,7 +408,7 @@ function updateDueDateWarning() {
 }
 
 function getFileMetadataList() {
-  return FILE_SLOTS.map((slot) => {
+  const active = FILE_SLOTS.map((slot) => {
     const file = state.files[slot.key];
     if (!file) return null;
     return {
@@ -418,6 +419,9 @@ function getFileMetadataList() {
       type: file.type || 'application/octet-stream',
     };
   }).filter(Boolean);
+
+  if (active.length) return active;
+  return state.draftFileMetadata;
 }
 
 function collectFormData() {
@@ -510,6 +514,7 @@ function restoreDraftFromStorage() {
     updateDueDateWarning();
 
     if (Array.isArray(data.fileMetadata) && data.fileMetadata.length) {
+      state.draftFileMetadata = data.fileMetadata;
       data.fileMetadata.forEach((meta) => {
         const previewEl = els.filePreviews[meta.slot];
         if (previewEl && !state.files[meta.slot]) {
@@ -531,6 +536,7 @@ function restoreDraftFromStorage() {
 }
 
 function clearDraftStorage() {
+  state.draftFileMetadata = [];
   try {
     localStorage.removeItem(DRAFT_STORAGE_KEY);
   } catch {
@@ -538,7 +544,13 @@ function clearDraftStorage() {
   }
 }
 
-function validateStep(stepNumber) {
+function hasStep3AttachmentOrLink(data) {
+  const hasSessionFile = FILE_SLOTS.some((slot) => Boolean(state.files[slot.key]));
+  const hasDraftFile = Array.isArray(state.draftFileMetadata) && state.draftFileMetadata.length > 0;
+  return hasSessionFile || hasDraftFile || Boolean(data.externalFileLink);
+}
+
+function validateStep(stepNumber, { requireStep3Ready = true } = {}) {
   const data = collectFormData();
   const errors = [];
 
@@ -560,6 +572,9 @@ function validateStep(stepNumber) {
   }
 
   if (stepNumber === 3) {
+    if (requireStep3Ready && !hasStep3AttachmentOrLink(data)) {
+      errors.push('Attach at least one scan/Rx file or provide an external share link.');
+    }
     if (data.externalFileLink) {
       try {
         const parsed = new URL(data.externalFileLink);
@@ -579,7 +594,7 @@ function syncStepReadiness() {
   const statusMap = {
     1: validateStep(1).length === 0,
     2: validateStep(2).length === 0,
-    3: validateStep(3).length === 0,
+    3: validateStep(3, { requireStep3Ready: true }).length === 0,
   };
 
   els.stepTabs.forEach((tab) => {
@@ -595,7 +610,7 @@ function syncStepReadiness() {
     els.submitBtn.disabled = !allComplete;
     els.submitBtn.title = allComplete
       ? 'Send demo case'
-      : 'Complete Steps 1, 2, and 3 to enable submission.';
+      : 'Complete Steps 1, 2, and attach a file or share link in Step 3.';
   }
 }
 
@@ -606,6 +621,10 @@ function setSlotFile(slotKey, file) {
   }
 
   state.files[slotKey] = file || null;
+  if (file) {
+    state.draftFileMetadata = state.draftFileMetadata.filter((item) => item.slot !== slotKey);
+  }
+
   const previewEl = els.filePreviews[slotKey];
   if (!previewEl) return;
 
@@ -644,11 +663,11 @@ function renderReviewSummary() {
 
   const fileListText = data.fileMetadata.length
     ? data.fileMetadata.map((f) => `${f.label}: ${f.name} (${formatBytes(f.size)})`).join(' · ')
-    : 'None selected (metadata-only on Spark)';
+    : 'None selected (attach a file or share link to mark Step 3 complete)';
 
   const missingSteps = [1, 2, 3].filter((n) => validateStep(n).length > 0);
   const readinessNote = missingSteps.length
-    ? `<p class="is-error"><strong>Still incomplete:</strong> Step${missingSteps.length > 1 ? 's' : ''} ${missingSteps.join(', ')}. Complete required fields to enable Send Case.</p>`
+    ? `<p class="is-error"><strong>Still incomplete:</strong> Step${missingSteps.length > 1 ? 's' : ''} ${missingSteps.join(', ')}. Complete required fields and attach a file or share link to enable Send Case.</p>`
     : '<p class="is-success"><strong>All steps checked.</strong> Ready to send.</p>';
 
   els.reviewSummary.innerHTML = `
@@ -678,7 +697,7 @@ function goToStep(targetStep, { validateCurrent = false, saveDraft = true } = {}
 
   if (validateCurrent && stepNum > state.currentStep) {
     for (let s = state.currentStep; s < stepNum; s += 1) {
-      const errs = validateStep(s);
+      const errs = validateStep(s, { requireStep3Ready: false });
       if (errs.length) {
         setResultMessage(
           `<strong>Check Step ${s}:</strong> ${errs.map(escapeHtml).join(' ')}`,
@@ -777,7 +796,7 @@ async function handleSubmit(event) {
   event.preventDefault();
 
   for (const stepNum of [1, 2, 3]) {
-    const errs = validateStep(stepNum);
+    const errs = validateStep(stepNum, { requireStep3Ready: true });
     if (errs.length) {
       goToStep(stepNum, { validateCurrent: false });
       setResultMessage(
@@ -922,7 +941,11 @@ function bindEvents() {
   });
 
   els.form?.addEventListener('change', (event) => {
-    if (event.target.matches('input[name="rx_specs"]') || event.target === els.fields.dueDate || event.target === els.fields.caseType) {
+    if (
+      event.target.matches('input[name="rx_specs"]') ||
+      event.target === els.fields.dueDate ||
+      event.target === els.fields.caseType
+    ) {
       updateDueDateWarning();
       syncStepReadiness();
       if (state.currentStep === 3) renderReviewSummary();
