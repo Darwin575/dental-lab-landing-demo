@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Console — Dental Lab Demo</title>
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages/case-form.css">
+  <link rel="stylesheet" href="./css/pages/admin.css">
+</head>
+<body id="top">
+  <div id="header-slot"></div>
+
+  <main class="container admin-main">
+    <header class="admin-head">
+      <div>
+        <h1>Admin Console</h1>
+        <p class="admin-subtitle">Approve clinic accounts, triage incoming lab cases, and verify FDI specs.</p>
+      </div>
+      <div class="admin-head-actions">
+        <button id="admin-refresh-btn" type="button" class="btn btn-small btn-secondary" disabled>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Gate / Status Banner -->
+    <section id="admin-gate" class="admin-card admin-gate" aria-live="polite">
+      <p id="admin-gate-message">Checking administrator access…</p>
+      <div id="admin-gate-actions" class="admin-gate-actions" hidden>
+        <a href="./login.html" class="btn btn-small">Sign In</a>
+        <a href="./index.html" class="btn btn-small btn-secondary">Back to Home</a>
+      </div>
+    </section>
+
+    <!-- Protected Workspace -->
+    <div id="admin-workspace" hidden>
+      <!-- KPI Summary -->
+      <section class="admin-kpis" aria-label="Operations summary">
+        <article class="kpi-card">
+          <span class="kpi-label">Pending Clinics</span>
+          <strong id="kpi-pending-clinics" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Active Cases</span>
+          <strong id="kpi-active-cases" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Guest Intakes</span>
+          <strong id="kpi-guest-cases" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Missing Links/Files</span>
+          <strong id="kpi-missing-files" class="kpi-value">0</strong>
+        </article>
+      </section>
+
+      <!-- Section Tabs -->
+      <div class="admin-tabs" role="tablist" aria-label="Admin queues">
+        <button
+          id="tab-cases"
+          type="button"
+          class="admin-tab is-active"
+          role="tab"
+          aria-selected="true"
+          data-admin-tab="cases"
+        >
+          Cases Queue
+        </button>
+        <button
+          id="tab-clinics"
+          type="button"
+          class="admin-tab"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="clinics"
+        >
+          Clinic Approvals
+        </button>
+      </div>
+
+      <!-- Shared Filter Bar -->
+      <section class="admin-toolbar" aria-label="Filter queue">
+        <div class="form-group admin-search">
+          <label for="admin-search-input">Search</label>
+          <input
+            id="admin-search-input"
+            type="search"
+            placeholder="Tracking code, patient ref, clinic, dentist, PRC…"
+            autocomplete="off"
+          >
+        </div>
+
+        <div id="cases-filters" class="admin-filter-group">
+          <div class="form-group">
+            <label for="filter-case-status">Status</label>
+            <select id="filter-case-status">
+              <option value="all">All statuses</option>
+              <option value="received">Received</option>
+              <option value="in_production">In Production</option>
+              <option value="qc">QC Check</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-submission-type">Intake Type</label>
+            <select id="filter-submission-type">
+              <option value="all">All intakes</option>
+              <option value="verified_clinic">Verified Clinic</option>
+              <option value="guest_intake">Guest Intake</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="clinics-filters" class="admin-filter-group" hidden>
+          <div class="form-group">
+            <label for="filter-clinic-status">Clinic Status</label>
+            <select id="filter-clinic-status">
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="all">All clinics</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <div id="admin-feedback" class="admin-feedback" role="status" aria-live="polite"></div>
+
+      <!-- Cases Panel -->
+      <section
+        id="panel-cases"
+        class="admin-panel is-active"
+        role="tabpanel"
+        aria-labelledby="tab-cases"
+      >
+        <div id="cases-list" class="admin-queue"></div>
+      </section>
+
+      <!-- Clinics Panel -->
+      <section
+        id="panel-clinics"
+        class="admin-panel"
+        role="tabpanel"
+        aria-labelledby="tab-clinics"
+        hidden
+      >
+        <div id="clinics-list" class="admin-queue"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Case Inspector Drawer / Modal -->
+  <dialog id="case-inspector" class="case-inspector" aria-labelledby="inspector-title">
+    <div class="inspector-inner">
+      <header class="inspector-header">
+        <div>
+          <h2 id="inspector-title">Case Inspector</h2>
+          <p id="inspector-subtitle" class="inspector-subtitle"></p>
+        </div>
+        <button id="inspector-close-btn" type="button" class="btn btn-small btn-secondary">
+          Close
+        </button>
+      </header>
+
+      <div id="inspector-body" class="inspector-body"></div>
+
+      <footer class="inspector-footer">
+        <div class="inspector-status-control">
+          <label for="inspector-status-select">Update Status</label>
+          <select id="inspector-status-select">
+            <option value="received">Received</option>
+            <option value="in_production">In Production</option>
+            <option value="qc">QC Check</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+          </select>
+        </div>
+        <button id="inspector-save-status-btn" type="button" class="btn btn-small">
+          Save Status
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <p><strong>Dental Lab Demo</strong> — Internal operations console.</p>
+    <a href="#top">Back to top</a>
+  </footer>
+
+  <script type="module" src="./js/features/admin/admin.js"></script>
+</body>
+</html>
