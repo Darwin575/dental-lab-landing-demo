@@ -9,6 +9,13 @@
   >
   <title>Submit a Case | NovaDent Labs PH Demo</title>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+
   <link rel="stylesheet" href="./css/variables.css">
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/layout.css">
@@ -35,8 +42,8 @@
 
       <aside class="preflight-strip" aria-label="Submission expectations">
         <p><strong>Turnaround:</strong> 5–9 business days from receipt</p>
-        <p><strong>Scans / Files:</strong> STL, PLY, OBJ, JPG, PNG, PDF</p>
-        <p><strong>Over 10 MB / CBCT:</strong> Paste a share link in Step 3</p>
+        <p><strong>Rx Upload:</strong> 1 PDF or image of filled Rx sheet</p>
+        <p><strong>Scans / Over 10 MB:</strong> 1 scan/photo slot + share link in Step 3</p>
       </aside>
 
       <nav class="step-indicator" aria-label="Case submission steps">
@@ -47,7 +54,7 @@
           2. Restoration Specs
         </button>
         <button type="button" class="step-tab" data-step-target="3">
-          3. Scans &amp; Review
+          3. Rx, Scan &amp; Review
         </button>
       </nav>
 
@@ -56,16 +63,16 @@
       </div>
 
       <form id="case-form" novalidate>
-        <!-- Step 1: Clinic & PRC Snapshot (auto-filled/locked when signed in as approved clinic) -->
+        <!-- Step 1: Clinic & PRC Snapshot -->
         <fieldset class="wizard-step is-active" data-step="1">
           <legend>Step 1 — Clinic &amp; Eligibility Snapshot</legend>
 
           <div class="demo-notice" role="note" aria-label="What to prepare">
             <strong>Before you start — what you'll need:</strong>
             <ul>
-              <li><strong>Required:</strong> Clinic Name, Dentist Name, PRC License (4–10 digits), Contact Email, Patient Reference/Code (no full name), and Restoration Type.</li>
-              <li><strong>Optional:</strong> Mobile/Viber, Region, FDI Tooth Numbers, Shade, and Case Notes.</li>
-              <li><strong>Files (Step 3):</strong> STL, PLY, OBJ, JPG, PNG, or PDF metadata; files over 10 MB or CBCT/DICOM require a share link.</li>
+              <li><strong>Required:</strong> Clinic Name, Dentist Name, PRC License (4–10 digits), Contact Email, Patient Reference/Code (no full name), and Restoration Category.</li>
+              <li><strong>Optional:</strong> Mobile/Viber, Region, FDI tooth chart selection (11–48), shade, stump shade, due date, web Rx checklist, and notes.</li>
+              <li><strong>Files (Step 3):</strong> Single Rx upload (PDF/JPG/PNG) and single scan/photo file (metadata only on Spark); use a share link for CBCT/DICOM or files over 10 MB.</li>
             </ul>
           </div>
 
@@ -149,7 +156,7 @@
           </div>
         </fieldset>
 
-        <!-- Step 2: Structured Restoration Specs (replaces PDF-only handoff) -->
+        <!-- Step 2: Structured Restoration Specs + Odontogram + Web Rx Checklist -->
         <fieldset class="wizard-step" data-step="2" hidden>
           <legend>Step 2 — Restoration &amp; Case Specs</legend>
 
@@ -166,81 +173,211 @@
           </div>
 
           <div class="form-group">
-            <label for="case-type">Restoration Type</label>
+            <label for="case-type">Restoration / Appliance Category</label>
             <select id="case-type" name="case_type" required>
-              <option value="">Select restoration type</option>
-              <option value="crown">Crown / Bridge</option>
+              <option value="">Select category</option>
+              <option value="crown_bridge_veneer">Fixed: Crown / Bridge / Veneer</option>
               <option value="implant">Implant Restoration</option>
-              <option value="denture">Denture</option>
-              <option value="appliance">Dental Appliance</option>
+              <option value="removable_denture">Removable / Denture</option>
+              <option value="ortho_appliance">Orthodontic Appliance</option>
+              <option value="occlusal_splint">Occlusal Splint / Guard</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label for="tooth-numbers">Tooth Numbers (FDI)</label>
+            <label for="tooth-numbers">Tooth Numbers (FDI 11–48)</label>
             <input
               id="tooth-numbers"
               name="tooth_numbers"
               type="text"
-              maxlength="80"
-              placeholder="e.g., 16, 17 or 36"
+              maxlength="140"
+              placeholder="Click teeth on the chart below or type e.g., 16, 17, 36"
             >
           </div>
 
+          <div class="odontogram-panel" aria-label="Interactive FDI Odontogram">
+            <div class="chart-stage" role="group" aria-label="Interactive FDI Dental Chart">
+              <svg
+                id="dentalSvg"
+                class="chart-svg"
+                viewBox="0 0 720 920"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <line
+                  x1="360"
+                  y1="292"
+                  x2="360"
+                  y2="635"
+                  stroke="#214e44"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+                <line
+                  x1="205"
+                  y1="468"
+                  x2="515"
+                  y2="468"
+                  stroke="#214e44"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+                <text x="360" y="274" class="arch-label">Upper</text>
+                <text x="360" y="657" class="arch-label">Lower</text>
+                <g id="teethLayer"></g>
+                <g id="numbersLayer"></g>
+              </svg>
+              <div id="checkboxLayer" class="checkbox-layer"></div>
+            </div>
+
+            <div class="control-bar">
+              <div id="selectionSummary" class="selection-summary">
+                Selected: None (0)
+              </div>
+              <button
+                id="clearAllBtn"
+                type="button"
+                class="btn btn-small btn-secondary"
+                disabled
+              >
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="shade">Shade</label>
+              <input
+                id="shade"
+                name="shade"
+                type="text"
+                maxlength="40"
+                placeholder="e.g., A2, BL3"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="stump-shade">Stump / Prep Shade</label>
+              <input
+                id="stump-shade"
+                name="stump_shade"
+                type="text"
+                maxlength="40"
+                placeholder="e.g., ND3, A3"
+              >
+            </div>
+          </div>
+
           <div class="form-group">
-            <label for="shade">Shade</label>
+            <label for="due-date">Requested Due Date</label>
             <input
-              id="shade"
-              name="shade"
-              type="text"
-              maxlength="40"
-              placeholder="e.g., A2, BL3"
+              id="due-date"
+              name="due_date"
+              type="date"
             >
           </div>
 
           <div class="form-group">
-            <label for="case-notes">Case Notes</label>
+            <label for="case-notes">Instructions &amp; Rx Notes</label>
             <textarea
               id="case-notes"
               name="notes"
               rows="4"
               maxlength="1000"
-              placeholder="Occlusal clearance, margin notes, or remake context."
+              placeholder="Material preference (e.g., Zirconia, E.max, PFM, Valplast), margin/contact notes, or no-clearance action."
             ></textarea>
           </div>
 
+          <details class="rx-web-checklist">
+            <summary>Optional: Web Rx Checklist (if not using the PDF)</summary>
+
+            <fieldset class="rx-group">
+              <legend>Fixed / Ceramic &amp; PFM</legend>
+              <label><input type="checkbox" name="rx_specs" value="full_zirconia"> Full Zirconia</label>
+              <label><input type="checkbox" name="rx_specs" value="3d_zirconia"> High Translucent 3D Zirconia</label>
+              <label><input type="checkbox" name="rx_specs" value="pfz"> Porcelain-Fused-to-Zirconia</label>
+              <label><input type="checkbox" name="rx_specs" value="emax"> E.max</label>
+              <label><input type="checkbox" name="rx_specs" value="pmma_temp"> Temp Crown PMMA</label>
+              <label><input type="checkbox" name="rx_specs" value="pfm_non_precious"> PFM Non-Precious</label>
+              <label><input type="checkbox" name="rx_specs" value="pfm_semi_precious"> PFM Semi-Precious</label>
+              <label><input type="checkbox" name="rx_specs" value="pfm_high_noble"> PFM High Noble</label>
+            </fieldset>
+
+            <fieldset class="rx-group">
+              <legend>Implant Options</legend>
+              <label><input type="checkbox" name="rx_specs" value="implant_bundle"> Implant Bundle</label>
+              <label><input type="checkbox" name="rx_specs" value="custom_ti_abutment"> Custom Titanium Abutment</label>
+              <label><input type="checkbox" name="rx_specs" value="screw_retained_src"> Screw Retained SRC</label>
+              <label><input type="checkbox" name="rx_specs" value="cementable"> Cementable</label>
+              <label><input type="checkbox" name="rx_specs" value="surgical_guide"> Surgical Guide</label>
+            </fieldset>
+
+            <fieldset class="rx-group">
+              <legend>Removables, Ortho &amp; Splints</legend>
+              <label><input type="checkbox" name="rx_specs" value="metal_framework"> Metal Framework</label>
+              <label><input type="checkbox" name="rx_specs" value="valplast"> Valplast Flexible Denture</label>
+              <label><input type="checkbox" name="rx_specs" value="acrylic_partial"> Acrylic Partial Denture</label>
+              <label><input type="checkbox" name="rx_specs" value="ortho_retainer"> Orthodontic Retainers</label>
+              <label><input type="checkbox" name="rx_specs" value="night_guard_hard"> Night Guard (Hard)</label>
+              <label><input type="checkbox" name="rx_specs" value="night_guard_soft"> Night Guard (Soft)</label>
+              <label><input type="checkbox" name="rx_specs" value="night_guard_dual"> Night Guard (Soft/Hard)</label>
+              <label><input type="checkbox" name="rx_specs" value="splint_flat_michigan_nti"> Flat Plane / Michigan / Canine / NTI</label>
+            </fieldset>
+
+            <fieldset class="rx-group">
+              <legend>Contacts &amp; No-Clearance Action</legend>
+              <label><input type="checkbox" name="rx_specs" value="contact_normal"> Proximal: Normal</label>
+              <label><input type="checkbox" name="rx_specs" value="contact_extended"> Proximal: Extended</label>
+              <label><input type="checkbox" name="rx_specs" value="noclear_metal_occlusal"> No Clearance: Metal Occlusal</label>
+              <label><input type="checkbox" name="rx_specs" value="noclear_adjust_opposing"> No Clearance: Adjust Opposing</label>
+            </fieldset>
+          </details>
+
           <p class="secondary-note">
-            Prefer paper? <a href="./assets/rx-form-ph.pdf" download>Download PH Rx PDF</a>
-            (optional fallback).
+            Prefer paper? <a href="./assets/rx-form-ph.pdf" download>Download Rx PDF</a>
+            (note: current file uses AU Rx layout; upload your filled copy in Step 3).
           </p>
 
           <div class="wizard-actions">
             <button type="button" class="btn btn-secondary" data-prev-step="1">Back</button>
-            <button type="button" class="btn" data-next-step="3">Next: Scans &amp; Review</button>
+            <button type="button" class="btn" data-next-step="3">Next: Rx, Scan &amp; Review</button>
           </div>
         </fieldset>
 
-        <!-- Step 3: Visible Scan Slots, Large-File Fallback & Review -->
+        <!-- Step 3: Single-File Rx Upload, Single Scan Slot, Link & Review -->
         <fieldset class="wizard-step" data-step="3" hidden>
-          <legend>Step 3 — Scans, Large-File Link &amp; Review</legend>
+          <legend>Step 3 — Rx Upload, Scan Slot &amp; Review</legend>
 
           <div class="form-group">
-            <label for="scan-files">Digital Scans &amp; Case Photos</label>
+            <label for="rx-file">Filled Rx Sheet (Single File)</label>
             <input
-              id="scan-files"
-              name="scan_files"
+              id="rx-file"
+              name="rx_file"
               type="file"
-              accept=".stl,.ply,.obj,.jpg,.jpeg,.png,.pdf"
-              multiple
+              accept=".pdf,.jpg,.jpeg,.png"
             >
             <small class="field-hint">
-              Include upper/lower/bite scans or photos where available. Check photos for glare or blur.
+              One PDF or photo of the completed Rx sheet (metadata recorded on Spark Plan).
             </small>
-            <ul id="file-preview-list" class="file-preview-list" aria-live="polite"></ul>
+            <div id="rx-file-preview" class="file-preview-list" aria-live="polite"></div>
           </div>
 
           <div class="form-group">
-            <label for="external-file-link">DICOM / CBCT / Over-10 MB Link</label>
+            <label for="scan-file">Digital Scan or Case Photo (Single File)</label>
+            <input
+              id="scan-file"
+              name="scan_file"
+              type="file"
+              accept=".stl,.ply,.obj,.jpg,.jpeg,.png,.pdf"
+            >
+            <small class="field-hint">
+              One file per submission to avoid accidental mobile overwrites.
+            </small>
+            <div id="scan-file-preview" class="file-preview-list" aria-live="polite"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="external-file-link">DICOM / CBCT / Extra Scans / Over-10 MB Link</label>
             <input
               id="external-file-link"
               name="external_file_link"
