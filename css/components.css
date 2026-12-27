@@ -1,6 +1,7 @@
 /* Header */
 
-#header-slot [hidden] {
+#header-slot #nav-auth-link[hidden],
+#header-slot #nav-signout-btn[hidden] {
   display: none !important;
 }
 
