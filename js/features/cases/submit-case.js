@@ -11,17 +11,26 @@ import { renderHeader } from '../../components/header.js';
 import { auth } from '../../firebase/auth-service.js';
 
 const db = getFirestore();
-const DRAFT_STORAGE_KEY = 'novadent_case_draft_v2';
+const DRAFT_STORAGE_KEY = 'novadent_case_draft_v3';
 const MAX_PREVIEW_FILE_BYTES = 10 * 1024 * 1024;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VIEW_W = 720;
 const VIEW_H = 920;
 
 const STEP_LABELS = {
-  1: '1. Clinic & PRC',
-  2: '2. Restoration Specs',
-  3: '3. Rx, Scan & Review',
+  1: 'Basic Information',
+  2: 'Patient Information',
+  3: 'Scans & Review',
 };
+
+const FILE_SLOTS = [
+  { key: 'rx', inputId: 'rx-file', previewId: 'rx-file-preview', label: 'Rx Sheet' },
+  { key: 'bite', inputId: 'bite-scan-file', previewId: 'bite-scan-preview', label: 'Bite Registration' },
+  { key: 'upper', inputId: 'upper-scan-file', previewId: 'upper-scan-preview', label: 'Upper Scan' },
+  { key: 'lower', inputId: 'lower-scan-file', previewId: 'lower-scan-preview', label: 'Lower Scan' },
+  { key: 'preop', inputId: 'preop-scan-file', previewId: 'preop-scan-preview', label: 'Pre-Op Scan' },
+  { key: 'photo', inputId: 'photo-file', previewId: 'photo-file-preview', label: 'Case Photo' },
+];
 
 const TOOTH_SHAPES = {
   incisor: {
@@ -123,8 +132,22 @@ const state = {
     contactPhone: '',
     region: '',
   },
-  rxFile: null,
-  scanFile: null,
+  files: {
+    rx: null,
+    bite: null,
+    upper: null,
+    lower: null,
+    preop: null,
+    photo: null,
+  },
+  previewUrls: {
+    rx: null,
+    bite: null,
+    upper: null,
+    lower: null,
+    preop: null,
+    photo: null,
+  },
 };
 
 const els = {};
@@ -135,10 +158,7 @@ function cacheElements() {
   els.draftStatus = document.getElementById('draft-status');
   els.formResult = document.getElementById('form-result');
   els.reviewSummary = document.getElementById('review-summary');
-  els.rxFileInput = document.getElementById('rx-file');
-  els.scanFileInput = document.getElementById('scan-file');
-  els.rxFilePreview = document.getElementById('rx-file-preview');
-  els.scanFilePreview = document.getElementById('scan-file-preview');
+  els.dueDateWarning = document.getElementById('due-date-warning');
   els.saveDraftBtn = document.getElementById('save-draft-btn');
   els.submitBtn = els.form?.querySelector('button[type="submit"]') || null;
 
@@ -152,21 +172,32 @@ function cacheElements() {
   els.steps = Array.from(document.querySelectorAll('.wizard-step[data-step]'));
 
   els.fields = {
+    country: document.getElementById('country'),
+    region: document.getElementById('region'),
     clinicName: document.getElementById('clinic-name'),
     dentistName: document.getElementById('dentist-name'),
-    prcLicense: document.getElementById('prc-license'),
     contactEmail: document.getElementById('contact-email'),
     contactPhone: document.getElementById('contact-phone'),
-    region: document.getElementById('region'),
     patientRef: document.getElementById('patient-ref'),
+    practiceName: document.getElementById('practice-name'),
+    prcLicense: document.getElementById('prc-license'),
+    practiceAddress: document.getElementById('practice-address'),
+    monthlyVolume: document.getElementById('monthly-volume'),
     caseType: document.getElementById('case-type'),
+    dueDate: document.getElementById('due-date'),
     toothNumbers: document.getElementById('tooth-numbers'),
     shade: document.getElementById('shade'),
     stumpShade: document.getElementById('stump-shade'),
-    dueDate: document.getElementById('due-date'),
-    notes: document.getElementById('case-notes'),
     externalFileLink: document.getElementById('external-file-link'),
+    notes: document.getElementById('case-notes'),
   };
+
+  els.fileInputs = {};
+  els.filePreviews = {};
+  FILE_SLOTS.forEach((slot) => {
+    els.fileInputs[slot.key] = document.getElementById(slot.inputId);
+    els.filePreviews[slot.key] = document.getElementById(slot.previewId);
+  });
 }
 
 function escapeHtml(value) {
@@ -216,6 +247,16 @@ function getSelectedToothIds() {
   return ids.sort((a, b) => a - b);
 }
 
+function formatTeethSummaryHtml(selectedTeeth = []) {
+  if (!selectedTeeth.length) return '—';
+  const upper = selectedTeeth.filter((n) => n >= 11 && n <= 28);
+  const lower = selectedTeeth.filter((n) => n >= 31 && n <= 48);
+  const parts = [];
+  if (upper.length) parts.push(`<strong>Upper:</strong> ${upper.join(', ')}`);
+  if (lower.length) parts.push(`<strong>Lower:</strong> ${lower.join(', ')}`);
+  return `${parts.join(' · ')} <span>(${selectedTeeth.length} selected)</span>`;
+}
+
 function syncChartFromToothInput() {
   const raw = els.fields.toothNumbers?.value || '';
   const parsedIds = new Set(
@@ -256,99 +297,152 @@ function updateChartSummary() {
 
 function renderOdontogram() {
   if (!els.teethLayer || !els.numbersLayer || !els.checkboxLayer) return;
+  els.teethLayer.innerHTML = '';
+  els.numbersLayer.innerHTML = '';
+  els.checkboxLayer.innerHTML = '';
+  toothRefs.clear();
 
-  ALL_TEETH.forEach((tooth) => {
-    const shape = TOOTH_SHAPES[tooth.type];
+  try {
+    ALL_TEETH.forEach((tooth) => {
+      const shape = TOOTH_SHAPES[tooth.type];
 
-    const g = document.createElementNS(SVG_NS, 'g');
-    g.setAttribute('class', 'tooth-group');
-    g.setAttribute(
-      'transform',
-      `translate(${tooth.tx}, ${tooth.ty}) rotate(${tooth.rot}) scale(${tooth.scaleX}, ${tooth.scaleY})`
-    );
-    g.setAttribute('role', 'button');
-    g.setAttribute('tabindex', '0');
-    g.setAttribute('aria-label', `Tooth ${tooth.id}`);
+      const g = document.createElementNS(SVG_NS, 'g');
+      g.setAttribute('class', 'tooth-group');
+      g.setAttribute(
+        'transform',
+        `translate(${tooth.tx}, ${tooth.ty}) rotate(${tooth.rot}) scale(${tooth.scaleX}, ${tooth.scaleY})`
+      );
+      g.setAttribute('role', 'button');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('aria-label', `Tooth ${tooth.id}`);
 
-    const outline = document.createElementNS(SVG_NS, 'path');
-    outline.setAttribute('d', shape.outline);
-    outline.setAttribute('class', 'tooth-outline');
+      const outline = document.createElementNS(SVG_NS, 'path');
+      outline.setAttribute('d', shape.outline);
+      outline.setAttribute('class', 'tooth-outline');
 
-    const fissure = document.createElementNS(SVG_NS, 'path');
-    fissure.setAttribute('d', shape.fissure);
-    fissure.setAttribute('class', 'tooth-fissure');
+      const fissure = document.createElementNS(SVG_NS, 'path');
+      fissure.setAttribute('d', shape.fissure);
+      fissure.setAttribute('class', 'tooth-fissure');
 
-    g.appendChild(outline);
-    g.appendChild(fissure);
-    els.teethLayer.appendChild(g);
+      g.appendChild(outline);
+      g.appendChild(fissure);
+      els.teethLayer.appendChild(g);
 
-    const text = document.createElementNS(SVG_NS, 'text');
-    text.setAttribute('x', tooth.nx);
-    text.setAttribute('y', tooth.ny);
-    text.setAttribute('class', 'tooth-number');
-    text.textContent = String(tooth.id);
-    els.numbersLayer.appendChild(text);
+      const text = document.createElementNS(SVG_NS, 'text');
+      text.setAttribute('x', tooth.nx);
+      text.setAttribute('y', tooth.ny);
+      text.setAttribute('class', 'tooth-number');
+      text.textContent = String(tooth.id);
+      els.numbersLayer.appendChild(text);
 
-    const wrap = document.createElement('label');
-    wrap.className = 'tooth-checkbox-wrap';
-    wrap.style.left = `${(tooth.cx / VIEW_W) * 100}%`;
-    wrap.style.top = `${(tooth.cy / VIEW_H) * 100}%`;
-    wrap.title = `Tooth ${tooth.id}`;
+      const wrap = document.createElement('label');
+      wrap.className = 'tooth-checkbox-wrap';
+      wrap.style.left = `${(tooth.cx / VIEW_W) * 100}%`;
+      wrap.style.top = `${(tooth.cy / VIEW_H) * 100}%`;
+      wrap.title = `Tooth ${tooth.id}`;
 
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.className = 'tooth-checkbox';
-    checkbox.value = String(tooth.id);
-    checkbox.setAttribute('aria-label', `Select tooth ${tooth.id}`);
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'tooth-checkbox';
+      checkbox.value = String(tooth.id);
+      checkbox.setAttribute('aria-label', `Select tooth ${tooth.id}`);
 
-    wrap.appendChild(checkbox);
-    els.checkboxLayer.appendChild(wrap);
+      wrap.appendChild(checkbox);
+      els.checkboxLayer.appendChild(wrap);
 
-    toothRefs.set(tooth.id, { group: g, checkbox });
+      toothRefs.set(tooth.id, { group: g, checkbox });
 
-    const onChange = () => {
-      g.classList.toggle('is-selected', checkbox.checked);
-      syncToothInputFromChart();
-      syncStepReadiness();
-      if (state.currentStep === 3) renderReviewSummary();
-      saveDraftToStorage(false);
-    };
+      const onChange = () => {
+        g.classList.toggle('is-selected', checkbox.checked);
+        syncToothInputFromChart();
+        syncStepReadiness();
+        if (state.currentStep === 3) renderReviewSummary();
+        saveDraftToStorage(false);
+      };
 
-    const toggleTooth = () => {
-      checkbox.checked = !checkbox.checked;
-      onChange();
-    };
+      const toggleTooth = () => {
+        checkbox.checked = !checkbox.checked;
+        onChange();
+      };
 
-    checkbox.addEventListener('change', onChange);
-    g.addEventListener('click', toggleTooth);
-    text.addEventListener('click', toggleTooth);
-    g.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        toggleTooth();
-      }
+      checkbox.addEventListener('change', onChange);
+      g.addEventListener('click', toggleTooth);
+      text.addEventListener('click', toggleTooth);
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleTooth();
+        }
+      });
     });
-  });
+  } catch (err) {
+    console.error('[odontogram] render failed:', err);
+  }
+}
+
+function updateDueDateWarning() {
+  if (!els.dueDateWarning) return;
+  const val = els.fields.dueDate?.value;
+  if (!val) {
+    els.dueDateWarning.textContent = '';
+    return;
+  }
+
+  const target = new Date(`${val}T00:00:00`);
+  if (Number.isNaN(target.getTime())) {
+    els.dueDateWarning.textContent = '';
+    return;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  const minDays = els.fields.caseType?.value === 'ortho_appliance' ? 2 : 5;
+
+  if (diffDays < minDays) {
+    els.dueDateWarning.textContent = `Tighter than standard ${minDays}-day turnaround — note urgency in Step 3.`;
+  } else {
+    els.dueDateWarning.textContent = '';
+  }
+}
+
+function getFileMetadataList() {
+  return FILE_SLOTS.map((slot) => {
+    const file = state.files[slot.key];
+    if (!file) return null;
+    return {
+      slot: slot.key,
+      label: slot.label,
+      name: file.name,
+      size: file.size,
+      type: file.type || 'application/octet-stream',
+    };
+  }).filter(Boolean);
 }
 
 function collectFormData() {
   return {
+    country: els.fields.country?.value || 'Philippines',
+    region: els.fields.region?.value || '',
     clinicName: els.fields.clinicName?.value.trim() || '',
     dentistName: els.fields.dentistName?.value.trim() || '',
-    prcLicense: els.fields.prcLicense?.value.trim() || '',
     contactEmail: els.fields.contactEmail?.value.trim() || '',
     contactPhone: els.fields.contactPhone?.value.trim() || '',
-    region: els.fields.region?.value || '',
     patientRef: els.fields.patientRef?.value.trim() || '',
+    practiceName: els.fields.practiceName?.value.trim() || '',
+    prcLicense: els.fields.prcLicense?.value.trim() || '',
+    practiceAddress: els.fields.practiceAddress?.value.trim() || '',
+    monthlyVolume: els.fields.monthlyVolume?.value || '',
     caseType: els.fields.caseType?.value || '',
+    dueDate: els.fields.dueDate?.value || '',
     toothNumbers: els.fields.toothNumbers?.value.trim() || '',
     selectedTeeth: getSelectedToothIds(),
     shade: els.fields.shade?.value.trim() || '',
     stumpShade: els.fields.stumpShade?.value.trim() || '',
-    dueDate: els.fields.dueDate?.value || '',
-    notes: els.fields.notes?.value.trim() || '',
     rxChecklist: getCheckedRxSpecs(),
+    fileMetadata: getFileMetadataList(),
     externalFileLink: els.fields.externalFileLink?.value.trim() || '',
+    notes: els.fields.notes?.value.trim() || '',
   };
 }
 
@@ -380,20 +474,24 @@ function restoreDraftFromStorage() {
     if (!data || typeof data !== 'object') return;
 
     Object.entries({
+      country: data.country,
+      region: data.region,
       clinicName: data.clinicName,
       dentistName: data.dentistName,
-      prcLicense: data.prcLicense,
       contactEmail: data.contactEmail,
       contactPhone: data.contactPhone,
-      region: data.region,
       patientRef: data.patientRef,
+      practiceName: data.practiceName,
+      prcLicense: data.prcLicense,
+      practiceAddress: data.practiceAddress,
+      monthlyVolume: data.monthlyVolume,
       caseType: data.caseType,
+      dueDate: data.dueDate,
       toothNumbers: data.toothNumbers,
       shade: data.shade,
       stumpShade: data.stumpShade,
-      dueDate: data.dueDate,
-      notes: data.notes,
       externalFileLink: data.externalFileLink,
+      notes: data.notes,
     }).forEach(([key, val]) => {
       const el = els.fields[key];
       if (el && typeof val === 'string' && !el.value) {
@@ -409,6 +507,16 @@ function restoreDraftFromStorage() {
     }
 
     syncChartFromToothInput();
+    updateDueDateWarning();
+
+    if (Array.isArray(data.fileMetadata) && data.fileMetadata.length) {
+      data.fileMetadata.forEach((meta) => {
+        const previewEl = els.filePreviews[meta.slot];
+        if (previewEl && !state.files[meta.slot]) {
+          previewEl.innerHTML = `<p>Draft filename: <strong>${escapeHtml(meta.name)}</strong> (${formatBytes(meta.size)}) · re-select file for session preview</p>`;
+        }
+      });
+    }
 
     if (parsed.savedAt) {
       const time = new Date(parsed.savedAt).toLocaleTimeString([], {
@@ -435,18 +543,19 @@ function validateStep(stepNumber) {
   const errors = [];
 
   if (stepNumber === 1) {
+    if (!data.country) errors.push('Country is required.');
     if (!data.clinicName) errors.push('Clinic Name is required.');
     if (!data.dentistName) errors.push('Dentist Name is required.');
-    if (!/^\d{4,10}$/.test(data.prcLicense)) {
-      errors.push('PRC License Number must be 4–10 digits.');
-    }
     if (!data.contactEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail)) {
-      errors.push('Valid Contact Email is required.');
+      errors.push('Valid Email is required.');
     }
   }
 
   if (stepNumber === 2) {
     if (!data.patientRef) errors.push('Patient Reference / Code is required.');
+    if (!/^\d{4,10}$/.test(data.prcLicense)) {
+      errors.push('PRC License Number must be 4–10 digits.');
+    }
     if (!data.caseType) errors.push('Restoration Category is required.');
   }
 
@@ -478,27 +587,48 @@ function syncStepReadiness() {
     const isComplete = Boolean(statusMap[stepNum]);
     tab.classList.toggle('is-complete', isComplete);
     tab.dataset.complete = String(isComplete);
-    tab.textContent = isComplete ? `✓ ${STEP_LABELS[stepNum]}` : STEP_LABELS[stepNum];
+    tab.textContent = STEP_LABELS[stepNum];
   });
 
   if (els.submitBtn) {
     const allComplete = statusMap[1] && statusMap[2] && statusMap[3];
     els.submitBtn.disabled = !allComplete;
     els.submitBtn.title = allComplete
-      ? 'Submit demo case'
-      : 'Complete Steps 1, 2, and 3 (checkmarks) to enable submission.';
+      ? 'Send demo case'
+      : 'Complete Steps 1, 2, and 3 to enable submission.';
   }
 }
 
-function renderSingleFilePreview(targetEl, file, label) {
-  if (!targetEl) return;
+function setSlotFile(slotKey, file) {
+  if (state.previewUrls[slotKey]) {
+    URL.revokeObjectURL(state.previewUrls[slotKey]);
+    state.previewUrls[slotKey] = null;
+  }
+
+  state.files[slotKey] = file || null;
+  const previewEl = els.filePreviews[slotKey];
+  if (!previewEl) return;
+
   if (!file) {
-    targetEl.innerHTML = '';
+    previewEl.innerHTML = '';
     return;
   }
+
   const overLimit = file.size > MAX_PREVIEW_FILE_BYTES;
-  const note = overLimit ? ' — over 10 MB (include a share link below)' : '';
-  targetEl.innerHTML = `<p>${escapeHtml(label)}: <strong>${escapeHtml(file.name)}</strong> (${formatBytes(file.size)})${escapeHtml(note)}</p>`;
+  const limitNote = overLimit ? ' · over 10 MB (add share link)' : '';
+  const isImage = /^image\/(jpeg|png|webp|gif)$/i.test(file.type);
+
+  let thumbHtml = '';
+  if (isImage) {
+    const url = URL.createObjectURL(file);
+    state.previewUrls[slotKey] = url;
+    thumbHtml = `<img class="file-preview-thumb" src="${url}" alt="Preview of ${escapeHtml(file.name)}">`;
+  }
+
+  previewEl.innerHTML = `
+    <p><strong>${escapeHtml(file.name)}</strong> (${formatBytes(file.size)}${escapeHtml(limitNote)}) · metadata only on Spark</p>
+    ${thumbHtml}
+  `;
 }
 
 function renderReviewSummary() {
@@ -512,37 +642,33 @@ function renderReviewSummary() {
     ? 'Verified Clinic Account'
     : 'Guest Intake (no account required)';
 
-  const rxMeta = state.rxFile
-    ? `${state.rxFile.name} (${formatBytes(state.rxFile.size)})`
-    : 'None selected';
-  const scanMeta = state.scanFile
-    ? `${state.scanFile.name} (${formatBytes(state.scanFile.size)})`
-    : 'None selected';
+  const fileListText = data.fileMetadata.length
+    ? data.fileMetadata.map((f) => `${f.label}: ${f.name} (${formatBytes(f.size)})`).join(' · ')
+    : 'None selected (metadata-only on Spark)';
 
   const missingSteps = [1, 2, 3].filter((n) => validateStep(n).length > 0);
   const readinessNote = missingSteps.length
-    ? `<p class="is-error"><strong>Still incomplete:</strong> Step${missingSteps.length > 1 ? 's' : ''} ${missingSteps.join(', ')}. Complete required fields to enable Submit.</p>`
-    : '<p class="is-success"><strong>All steps checked.</strong> Ready to submit.</p>';
+    ? `<p class="is-error"><strong>Still incomplete:</strong> Step${missingSteps.length > 1 ? 's' : ''} ${missingSteps.join(', ')}. Complete required fields to enable Send Case.</p>`
+    : '<p class="is-success"><strong>All steps checked.</strong> Ready to send.</p>';
 
   els.reviewSummary.innerHTML = `
-    <h3>Review Before Submitting</h3>
+    <h3>Review Before Sending</h3>
     ${readinessNote}
     <dl>
       <div><dt>Submission Mode</dt><dd>${escapeHtml(intakeLabel)}</dd></div>
-      <div><dt>Clinic</dt><dd>${escapeHtml(data.clinicName || '—')}</dd></div>
-      <div><dt>Dentist</dt><dd>${escapeHtml(data.dentistName || '—')}</dd></div>
-      <div><dt>PRC License</dt><dd>${escapeHtml(data.prcLicense || '—')}</dd></div>
+      <div><dt>Location</dt><dd>${escapeHtml(data.country)}${data.region ? ` · ${escapeHtml(data.region)}` : ''}</dd></div>
+      <div><dt>Clinic / Practice</dt><dd>${escapeHtml(data.clinicName || '—')}${data.practiceName ? ` (${escapeHtml(data.practiceName)})` : ''}</dd></div>
+      <div><dt>Dentist / PRC</dt><dd>${escapeHtml(data.dentistName || '—')} · PRC ${escapeHtml(data.prcLicense || '—')}</dd></div>
       <div><dt>Contact</dt><dd>${escapeHtml(data.contactEmail || '—')}${data.contactPhone ? ` · ${escapeHtml(data.contactPhone)}` : ''}</dd></div>
-      <div><dt>Region</dt><dd>${escapeHtml(data.region || '—')}</dd></div>
       <div><dt>Patient Ref</dt><dd>${escapeHtml(data.patientRef || '—')}</dd></div>
       <div><dt>Category</dt><dd>${escapeHtml(data.caseType || '—')}</dd></div>
-      <div><dt>Teeth (FDI)</dt><dd>${escapeHtml(data.toothNumbers || '—')}</dd></div>
+      <div><dt>Teeth (FDI)</dt><dd>${formatTeethSummaryHtml(data.selectedTeeth)}</dd></div>
       <div><dt>Shade / Stump</dt><dd>${escapeHtml(data.shade || '—')} / ${escapeHtml(data.stumpShade || '—')}</dd></div>
       <div><dt>Due Date</dt><dd>${escapeHtml(data.dueDate || '—')}</dd></div>
       <div><dt>Web Rx Specs</dt><dd>${escapeHtml(data.rxChecklist.join(', ') || '—')}</dd></div>
-      <div><dt>Rx File</dt><dd>${escapeHtml(rxMeta)}</dd></div>
-      <div><dt>Scan File</dt><dd>${escapeHtml(scanMeta)}</dd></div>
+      <div><dt>Files (Metadata)</dt><dd>${escapeHtml(fileListText)}</dd></div>
       <div><dt>External Link</dt><dd>${escapeHtml(data.externalFileLink || '—')}</dd></div>
+      <div><dt>Notes</dt><dd>${escapeHtml(data.notes || '—')}</dd></div>
     </dl>
   `;
 }
@@ -647,16 +773,6 @@ function generateTrackingCode() {
   return `ND-${suffix}`;
 }
 
-function fileToMetadata(file, slot) {
-  if (!file) return null;
-  return {
-    slot,
-    name: file.name,
-    size: file.size,
-    type: file.type || 'application/octet-stream',
-  };
-}
-
 async function handleSubmit(event) {
   event.preventDefault();
 
@@ -679,22 +795,21 @@ async function handleSubmit(event) {
   const submissionType = isVerifiedClinic ? 'verified_clinic' : 'guest_intake';
   const trackingCode = generateTrackingCode();
 
-  const metadata = [
-    fileToMetadata(state.rxFile, 'rx_file'),
-    fileToMetadata(state.scanFile, 'scan_file'),
-  ].filter(Boolean);
-
   const caseDoc = {
     trackingCode,
     status: 'received',
     submissionType,
     clinic: {
+      country: data.country,
+      region: data.region,
       name: data.clinicName,
+      practiceName: data.practiceName,
+      practiceAddress: data.practiceAddress,
+      monthlyVolume: data.monthlyVolume,
       dentistName: data.dentistName,
       prcLicenseNumber: data.prcLicense,
       contactEmail: data.contactEmail,
       contactPhone: data.contactPhone,
-      region: data.region,
       clinicId: isVerifiedClinic ? state.access.clinicId : null,
     },
     restoration: {
@@ -709,7 +824,7 @@ async function handleSubmit(event) {
       rxChecklist: data.rxChecklist,
     },
     attachments: {
-      metadata,
+      metadata: data.fileMetadata,
       externalFileLink: data.externalFileLink || null,
     },
     submittedByUid: state.user ? state.user.uid : null,
@@ -723,14 +838,13 @@ async function handleSubmit(event) {
   try {
     const docRef = await addDoc(collection(db, 'cases'), caseDoc);
     clearDraftStorage();
-    state.rxFile = null;
-    state.scanFile = null;
-    if (els.rxFileInput) els.rxFileInput.value = '';
-    if (els.scanFileInput) els.scanFileInput.value = '';
-    renderSingleFilePreview(els.rxFilePreview, null, 'Rx File');
-    renderSingleFilePreview(els.scanFilePreview, null, 'Scan File');
+    FILE_SLOTS.forEach((slot) => {
+      if (els.fileInputs[slot.key]) els.fileInputs[slot.key].value = '';
+      setSlotFile(slot.key, null);
+    });
     els.form.reset();
     syncChartFromToothInput();
+    updateDueDateWarning();
     goToStep(1, { validateCurrent: false, saveDraft: false });
 
     setResultMessage(
@@ -784,16 +898,14 @@ function bindEvents() {
     syncChartFromToothInput();
   });
 
-  els.rxFileInput?.addEventListener('change', () => {
-    state.rxFile = els.rxFileInput.files?.[0] || null;
-    renderSingleFilePreview(els.rxFilePreview, state.rxFile, 'Rx File');
-    if (state.currentStep === 3) renderReviewSummary();
-  });
-
-  els.scanFileInput?.addEventListener('change', () => {
-    state.scanFile = els.scanFileInput.files?.[0] || null;
-    renderSingleFilePreview(els.scanFilePreview, state.scanFile, 'Scan File');
-    if (state.currentStep === 3) renderReviewSummary();
+  FILE_SLOTS.forEach((slot) => {
+    const input = els.fileInputs[slot.key];
+    input?.addEventListener('change', () => {
+      setSlotFile(slot.key, input.files?.[0] || null);
+      syncStepReadiness();
+      if (state.currentStep === 3) renderReviewSummary();
+      saveDraftToStorage(false);
+    });
   });
 
   els.saveDraftBtn?.addEventListener('click', () => {
@@ -802,6 +914,7 @@ function bindEvents() {
 
   let draftTimer = null;
   els.form?.addEventListener('input', () => {
+    updateDueDateWarning();
     syncStepReadiness();
     if (state.currentStep === 3) renderReviewSummary();
     clearTimeout(draftTimer);
@@ -809,7 +922,8 @@ function bindEvents() {
   });
 
   els.form?.addEventListener('change', (event) => {
-    if (event.target.matches('input[name="rx_specs"]')) {
+    if (event.target.matches('input[name="rx_specs"]') || event.target === els.fields.dueDate || event.target === els.fields.caseType) {
+      updateDueDateWarning();
       syncStepReadiness();
       if (state.currentStep === 3) renderReviewSummary();
       saveDraftToStorage(false);
