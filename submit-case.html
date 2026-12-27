@@ -7,7 +7,7 @@
     name="description"
     content="Submit a demonstration dental laboratory case for clinics and dentists."
   >
-  <title>Submit a Case | Dental Lab Demo</title>
+  <title>Submit a Case | NovaDent Labs PH Demo</title>
 
   <link rel="stylesheet" href="./css/variables.css">
   <link rel="stylesheet" href="./css/base.css">
@@ -25,63 +25,230 @@
       <div class="section-heading">
         <p class="eyebrow">CASE MANAGEMENT DEMO</p>
         <h2>Submit a Case</h2>
-        <p>Experience a simplified digital case submission workflow.</p>
+        <p>First-time intake &amp; case submission — no clinic account required to start.</p>
       </div>
 
       <div class="demo-notice" role="note">
         <strong>Prototype only.</strong>
-        This form is for demonstration purposes. Do not enter real patient information
-        or confidential clinical records.
+        Demonstration workflow. Do not enter real patient identifiers or confidential records.
+      </div>
+
+      <aside class="preflight-strip" aria-label="Submission expectations">
+        <p><strong>Turnaround:</strong> 5–9 business days from receipt</p>
+        <p><strong>Scans / Files:</strong> STL, PLY, OBJ, JPG, PNG, PDF</p>
+        <p><strong>Over 10 MB / CBCT:</strong> Paste a share link in Step 3</p>
+      </aside>
+
+      <nav class="step-indicator" aria-label="Case submission steps">
+        <button type="button" class="step-tab is-active" data-step-target="1" aria-current="step">
+          1. Clinic &amp; PRC
+        </button>
+        <button type="button" class="step-tab" data-step-target="2">
+          2. Restoration Specs
+        </button>
+        <button type="button" class="step-tab" data-step-target="3">
+          3. Scans &amp; Review
+        </button>
+      </nav>
+
+      <div id="draft-status" class="draft-status" role="status" aria-live="polite">
+        Draft auto-saved locally on this device
       </div>
 
       <form id="case-form" novalidate>
-        <div class="form-group">
-          <label for="clinic-name">Clinic Name</label>
-          <input
-            id="clinic-name"
-            name="clinic_name"
-            type="text"
-            autocomplete="organization"
-            maxlength="120"
-            required
-          >
-        </div>
+        <!-- Step 1: Clinic & PRC Snapshot (auto-filled/locked when signed in as approved clinic) -->
+        <fieldset class="wizard-step is-active" data-step="1">
+          <legend>Step 1 — Clinic &amp; Eligibility Snapshot</legend>
 
-        <div class="form-group">
-          <label for="contact-email">Contact Email</label>
-          <input
-            id="contact-email"
-            name="contact_email"
-            type="email"
-            autocomplete="email"
-            maxlength="254"
-            required
-          >
-        </div>
+          <div class="form-group">
+            <label for="clinic-name">Clinic Name</label>
+            <input
+              id="clinic-name"
+              name="clinic_name"
+              type="text"
+              autocomplete="organization"
+              maxlength="120"
+              required
+            >
+          </div>
 
-        <div class="form-group">
-          <label for="case-type">Restoration Type</label>
-          <select id="case-type" name="case_type" required>
-            <option value="">Select restoration type</option>
-            <option value="crown">Crown / Bridge</option>
-            <option value="implant">Implant Restoration</option>
-            <option value="denture">Denture</option>
-            <option value="appliance">Dental Appliance</option>
-          </select>
-        </div>
+          <div class="form-group">
+            <label for="dentist-name">Dentist Name</label>
+            <input
+              id="dentist-name"
+              name="dentist_name"
+              type="text"
+              autocomplete="name"
+              maxlength="120"
+              required
+            >
+          </div>
 
-        <div class="form-group">
-          <label for="case-notes">Case Notes</label>
-          <textarea
-            id="case-notes"
-            name="notes"
-            rows="4"
-            maxlength="1000"
-            placeholder="Describe the restoration requirements. Do not include patient identifiers."
-          ></textarea>
-        </div>
+          <div class="form-group">
+            <label for="prc-license">PRC License Number</label>
+            <input
+              id="prc-license"
+              name="prc_license_number"
+              type="text"
+              inputmode="numeric"
+              maxlength="20"
+              placeholder="e.g., 0123456"
+              required
+            >
+          </div>
 
-        <button type="submit" class="btn">Submit Demo Case</button>
+          <div class="form-group">
+            <label for="contact-email">Contact Email</label>
+            <input
+              id="contact-email"
+              name="contact_email"
+              type="email"
+              autocomplete="email"
+              maxlength="254"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="contact-phone">Mobile / Viber Number</label>
+            <input
+              id="contact-phone"
+              name="contact_phone"
+              type="tel"
+              autocomplete="tel"
+              maxlength="30"
+              placeholder="+63 9XX XXX XXXX"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="region">Region (Philippines)</label>
+            <select id="region" name="region">
+              <option value="">Select region</option>
+              <option value="NCR">NCR (Metro Manila)</option>
+              <option value="Region X">Region X (Northern Mindanao)</option>
+              <option value="Region VII">Region VII (Central Visayas)</option>
+              <option value="Region IV-A">Region IV-A (CALABARZON)</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="wizard-actions">
+            <button type="button" class="btn" data-next-step="2">
+              Next: Restoration Specs
+            </button>
+          </div>
+        </fieldset>
+
+        <!-- Step 2: Structured Restoration Specs (replaces PDF-only handoff) -->
+        <fieldset class="wizard-step" data-step="2" hidden>
+          <legend>Step 2 — Restoration &amp; Case Specs</legend>
+
+          <div class="form-group">
+            <label for="patient-ref">Patient Reference / Code</label>
+            <input
+              id="patient-ref"
+              name="patient_ref"
+              type="text"
+              maxlength="60"
+              placeholder="e.g., PT-042 (no full name)"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="case-type">Restoration Type</label>
+            <select id="case-type" name="case_type" required>
+              <option value="">Select restoration type</option>
+              <option value="crown">Crown / Bridge</option>
+              <option value="implant">Implant Restoration</option>
+              <option value="denture">Denture</option>
+              <option value="appliance">Dental Appliance</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="tooth-numbers">Tooth Numbers (FDI)</label>
+            <input
+              id="tooth-numbers"
+              name="tooth_numbers"
+              type="text"
+              maxlength="80"
+              placeholder="e.g., 16, 17 or 36"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="shade">Shade</label>
+            <input
+              id="shade"
+              name="shade"
+              type="text"
+              maxlength="40"
+              placeholder="e.g., A2, BL3"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="case-notes">Case Notes</label>
+            <textarea
+              id="case-notes"
+              name="notes"
+              rows="4"
+              maxlength="1000"
+              placeholder="Occlusal clearance, margin notes, or remake context."
+            ></textarea>
+          </div>
+
+          <p class="secondary-note">
+            Prefer paper? <a href="./assets/rx-form-ph.pdf" download>Download PH Rx PDF</a>
+            (optional fallback).
+          </p>
+
+          <div class="wizard-actions">
+            <button type="button" class="btn btn-secondary" data-prev-step="1">Back</button>
+            <button type="button" class="btn" data-next-step="3">Next: Scans &amp; Review</button>
+          </div>
+        </fieldset>
+
+        <!-- Step 3: Visible Scan Slots, Large-File Fallback & Review -->
+        <fieldset class="wizard-step" data-step="3" hidden>
+          <legend>Step 3 — Scans, Large-File Link &amp; Review</legend>
+
+          <div class="form-group">
+            <label for="scan-files">Digital Scans &amp; Case Photos</label>
+            <input
+              id="scan-files"
+              name="scan_files"
+              type="file"
+              accept=".stl,.ply,.obj,.jpg,.jpeg,.png,.pdf"
+              multiple
+            >
+            <small class="field-hint">
+              Include upper/lower/bite scans or photos where available. Check photos for glare or blur.
+            </small>
+            <ul id="file-preview-list" class="file-preview-list" aria-live="polite"></ul>
+          </div>
+
+          <div class="form-group">
+            <label for="external-file-link">DICOM / CBCT / Over-10 MB Link</label>
+            <input
+              id="external-file-link"
+              name="external_file_link"
+              type="url"
+              maxlength="500"
+              placeholder="https://drive.google.com/... or WeTransfer link"
+            >
+          </div>
+
+          <div id="review-summary" class="review-summary" aria-live="polite"></div>
+
+          <div class="wizard-actions">
+            <button type="button" class="btn btn-secondary" data-prev-step="2">Back</button>
+            <button type="button" id="save-draft-btn" class="btn btn-secondary">Save Draft</button>
+            <button type="submit" class="btn">Submit Demo Case</button>
+          </div>
+        </fieldset>
       </form>
 
       <div id="form-result" role="status" aria-live="polite"></div>
