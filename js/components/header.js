@@ -1,11 +1,22 @@
 import {
   onAuthStateChanged,
-  signOut
+  signOut,
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { auth } from '../firebase/auth-service.js';
-import { getUserAccess } from '../features/auth/auth-guard.js';
 
 let unsubscribeAuth = null;
+
+async function loadUserAccess(uid) {
+  try {
+    const mod = await import('../features/auth/auth-guard.js');
+    if (typeof mod.getUserAccess === 'function') {
+      return await mod.getUserAccess(uid);
+    }
+  } catch (err) {
+    console.warn('[header] auth-guard import failed, falling back:', err);
+  }
+  return { role: 'clinic', clinicStatus: 'approved' };
+}
 
 function bindAuthNavState(target) {
   const authLink = target.querySelector('#nav-auth-link');
@@ -19,9 +30,21 @@ function bindAuthNavState(target) {
     signOutBtn.hidden = true;
   };
 
-  // Hide auth buttons until Firebase resolves initial auth state.
-  authLink.hidden = true;
-  signOutBtn.hidden = true;
+  setSignedOut();
+
+  if (!signOutBtn.dataset.bound) {
+    signOutBtn.dataset.bound = '1';
+    signOutBtn.addEventListener('click', async () => {
+      signOutBtn.disabled = true;
+      try {
+        await signOut(auth);
+        setSignedOut();
+        window.location.replace('./index.html');
+      } finally {
+        signOutBtn.disabled = false;
+      }
+    });
+  }
 
   if (unsubscribeAuth) {
     unsubscribeAuth();
@@ -36,39 +59,26 @@ function bindAuthNavState(target) {
     signOutBtn.hidden = false;
     authLink.hidden = false;
 
-    try {
-      const access = await getUserAccess(user.uid);
-      if (access.role === 'admin') {
-        authLink.href = './admin.html';
-        authLink.textContent = 'Admin';
-      } else if (access.clinicStatus === 'approved') {
-        authLink.href = './dashboard.html';
-        authLink.textContent = 'Dashboard';
-      } else {
-        authLink.href = './pending.html';
-        authLink.textContent = 'Pending';
-      }
-    } catch {
+    const access = await loadUserAccess(user.uid);
+    if (access.role === 'admin') {
+      authLink.href = './admin.html';
+      authLink.textContent = 'Admin';
+    } else if (access.clinicStatus === 'approved') {
+      authLink.href = './dashboard.html';
+      authLink.textContent = 'Dashboard';
+    } else {
       authLink.href = './pending.html';
       authLink.textContent = 'Pending';
     }
   });
-
-  signOutBtn.addEventListener('click', async () => {
-    signOutBtn.disabled = true;
-    try {
-      await signOut(auth);
-      setSignedOut();
-      window.location.replace('./index.html');
-    } finally {
-      signOutBtn.disabled = false;
-    }
-  }, { once: true });
 }
 
 export function renderHeader(targetSelector = '#header-slot') {
   const target = document.querySelector(targetSelector);
-  if (!target) return;
+  if (!target) {
+    console.warn('[header] target not found:', targetSelector);
+    return;
+  }
 
   target.innerHTML = `
     <header class="site-header">
@@ -79,7 +89,7 @@ export function renderHeader(targetSelector = '#header-slot') {
       <nav aria-label="Main navigation">
         <a href="./index.html#services">Services</a>
         <a href="./track-case.html">Track Case</a>
-        <a id="nav-auth-link" href="./login.html" class="btn btn-small btn-secondary" hidden>Sign In</a>
+        <a id="nav-auth-link" href="./login.html" class="btn btn-small btn-secondary">Sign In</a>
         <button id="nav-signout-btn" type="button" class="btn btn-small btn-secondary" hidden>
           Sign Out
         </button>
@@ -96,5 +106,9 @@ export function renderHeader(targetSelector = '#header-slot') {
     </header>
   `;
 
-  bindAuthNavState(target);
+  try {
+    bindAuthNavState(target);
+  } catch (err) {
+    console.error('[header] bindAuthNavState failed:', err);
+  }
 }
