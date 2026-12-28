@@ -3,10 +3,11 @@ import { renderFooter } from '../../components/footer.js';
 import { getUserAccess } from './auth-guard.js';
 import {
   completeMagicLinkSignIn,
-  sendMagicLinkSignIn, 
+  getSafeNextUrl,
+  requestMagicLink,
 } from './magic-link.js';
 
-// Mount shell immediately so header/footer never depend on auth or Firestore
+// Mount shell immediately so header/footer never depend on auth or Firestore.
 renderHeader('#header-slot');
 renderFooter('#footer-slot');
 
@@ -16,13 +17,6 @@ const submitBtn = document.querySelector('#login-submit');
 const defaultSubmitLabel = submitBtn?.textContent?.trim() || 'Send Sign-In Link';
 let countdownTimer = null;
 
-function getSafeNextUrl(fallback = '') {
-  const params = new URLSearchParams(window.location.search);
-  const next = params.get('next') || '';
-  if (!next.startsWith('./') || next.startsWith('//')) return fallback;
-  return next;
-}
-
 function setStatus(message, stateClass = '') {
   const el = document.querySelector('#login-result');
   if (!el) return;
@@ -30,8 +24,17 @@ function setStatus(message, stateClass = '') {
   el.className = stateClass ? `auth-result ${stateClass}` : 'auth-result';
 }
 
-function startCooldown(seconds = 60) {
+function clearCooldown() {
   clearInterval(countdownTimer);
+  countdownTimer = null;
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = defaultSubmitLabel;
+  }
+}
+
+function startCooldown(seconds = 60) {
+  clearCooldown();
   if (!submitBtn) return;
 
   let remaining = seconds;
@@ -41,21 +44,11 @@ function startCooldown(seconds = 60) {
   countdownTimer = setInterval(() => {
     remaining -= 1;
     if (remaining <= 0) {
-      clearInterval(countdownIdSafe());
+      clearCooldown();
       return;
     }
     submitBtn.textContent = `Resend in ${remaining}s`;
   }, 1000);
-}
-
-function countdownIdSafe() {
-  clearInterval(countdownTimer);
-  countdownTimer = null;
-  if (submitBtn) {
-    submitBtn.disabled = false;
-    submitBtn.textContent = defaultSubmitLabel;
-  }
-  return countdownTimer;
 }
 
 function resolveDestination(access) {
@@ -68,14 +61,14 @@ function resolveDestination(access) {
 
   if (access.clinicStatus === 'approved') {
     if (nextUrl.includes('dashboard.html')) return nextUrl;
-    // Swap to './dashboard.html' once published
+    // Swap to './dashboard.html' once published.
     return './submit-case.html';
   }
 
   return './pending.html';
 }
 
-// Recover email if a previous native reload left ?email= in the URL, then strip it
+// Recover and strip any leaked ?email= query param from an earlier native reload.
 (() => {
   const params = new URLSearchParams(window.location.search);
   const leakedEmail = params.get('email');
@@ -86,7 +79,7 @@ function resolveDestination(access) {
     params.delete('email');
     const cleanQuery = params.toString();
     const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
-    window.history.replaceState({}, '', cleanUrl);
+    window.history.replaceState({}, document.title, cleanUrl);
   }
 })();
 
@@ -104,12 +97,15 @@ form?.addEventListener('submit', async (event) => {
   setStatus('Sending sign-in link...');
 
   try {
-    await sendMagicLinkSignIn(email);
-    setStatus(`Sign-in link sent to ${email}. Check your inbox and spam folder.`, 'is-success');
+    const sentEmail = await requestMagicLink(email);
+    setStatus(
+      `Sign-in link sent to ${sentEmail}. Check your inbox and spam folder.`,
+      'is-success'
+    );
     startCooldown(60);
   } catch (error) {
-    if (submitBtn) submitBtn.disabled = false;
-    console.error('[login] sendMagicLinkSignIn failed:', error);
+    clearCooldown();
+    console.error('[login] requestMagicLink failed:', error);
     const code = error?.code ? `${error.code}: ` : '';
     setStatus(`${code}${error?.message || 'Could not send sign-in link.'}`, 'is-error');
   }
