@@ -1,41 +1,23 @@
+.container {
+  width: min(var(--container-width), calc(100% - 2rem));
+  margin-inline: auto;
+}
+
 main {
   width: 100%;
+  padding-top: var(--header-height);
 }
 
 section {
-  padding: var(--space-2xl) var(--space-md);
-}
-
-section > * {
-  max-width: var(--container-width);
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.section-heading {
-  margin-bottom: var(--space-lg);
-}
-
-.section-heading h2 {
-  margin-bottom: var(--space-sm);
-}
-
-.section-heading p:last-child {
-  max-width: 650px;
-  margin-bottom: 0;
+  padding: var(--space-2xl) 0;
 }
 
 .eyebrow {
+  font-family: var(--font-mono);
   color: var(--color-accent);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   margin-bottom: var(--space-sm);
-}
-
-@media (min-width: 768px) {
-  section {
-    padding: 4rem 2rem;
-  }
 }
