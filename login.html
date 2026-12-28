@@ -9,6 +9,20 @@
   >
   <title>Clinic Sign In | Dental Lab Demo</title>
 
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('novadent_theme');
+      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+      const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
+      const root = document.documentElement;
+      root.dataset.theme = isDark ? 'dark' : 'light';
+      root.classList.toggle('theme-dark', isDark);
+      root.classList.toggle('dark', isDark);
+    } catch {
+      // Ignore storage access errors on static hosts
+    }
+  </script>
+
   <link rel="stylesheet" href="./css/variables.css">
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/layout.css">
@@ -21,43 +35,45 @@
   <div id="header-slot"></div>
 
   <main>
-    <section id="login" class="auth-section">
-      <div class="section-heading">
-        <p class="eyebrow">CLINIC PORTAL</p>
-        <h1>Sign In</h1>
-        <p>Use a one-time email sign-in link to access your clinic profile and cases.</p>
-      </div>
-
-      <div class="demo-notice" role="note">
-        <strong>Prototype only.</strong>
-        Demo authentication for dental laboratory evaluation. Do not enter real patient records.
-      </div>
-
-      <form id="login-form" novalidate>
-        <div class="form-group">
-          <label for="login-email">Clinic or Dentist Email</label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            maxlength="254"
-            placeholder="clinic@example.ph"
-            required
-          >
+    <section id="login" class="auth-section container">
+      <div class="auth-card">
+        <div class="section-heading">
+          <p class="eyebrow">CLINIC PORTAL</p>
+          <h1>Sign In</h1>
+          <p>Use a one-time email sign-in link to access your clinic workspace or admin console.</p>
         </div>
 
-        <button id="login-submit" type="submit" class="btn">
-          Send Sign-In Link
-        </button>
-      </form>
+        <div class="demo-notice" role="note">
+          <strong>Prototype only.</strong>
+          Demo authentication for dental laboratory evaluation. Do not enter real patient records.
+        </div>
 
-      <div id="login-result" role="status" aria-live="polite"></div>
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="login-email">Clinic, Dentist, or Staff Email</label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              maxlength="254"
+              placeholder="clinic@example.ph"
+              required
+            >
+          </div>
 
-      <p class="auth-switch">
-        New clinic?
-        <a href="./register.html">Apply for clinic access</a>
-      </p>
+          <button id="login-submit" type="submit" class="btn auth-submit">
+            Send Sign-In Link
+          </button>
+        </form>
+
+        <div id="login-result" class="auth-result" role="status" aria-live="polite"></div>
+
+        <p class="auth-switch">
+          First time submitting a case?
+          <a href="./submit-case.html">Submit a case for admin review</a>
+        </p>
+      </div>
     </section>
   </main>
 
