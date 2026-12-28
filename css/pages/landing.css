@@ -1,8 +1,10 @@
-/* Utility strip */
 .utility-strip {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 101;
-  min-height: var(--utility-height);
+  min-height: 36px;
   background: var(--navy);
   color: #cbd5e1;
   font-size: 0.75rem;
@@ -10,6 +12,7 @@
   display: flex;
   align-items: center;
 }
+
 
 .utility-inner {
   display: flex;
