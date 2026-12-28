@@ -294,7 +294,9 @@ function openInspector(caseId) {
         <div><dt>PRC License</dt><dd>${escapeHtml(item.prcLicense || '—')}</dd></div>
         <div><dt>Patient Ref</dt><dd>${escapeHtml(item.patientRef || '—')}</dd></div>
         <div><dt>FDI Teeth</dt><dd>${escapeHtml(fdiText)}</dd></div>
-        <div><dt>Shade / Notes</dt><dd>${escapeHtml(item.shade || item.notes || '—')}</dd></div>
+        <div><dt>Shade</dt><dd>${escapeHtml(item.shade || '—')}</dd></div>
+        <div><dt>Notes</dt><dd>${escapeHtml(item.notes || '—')}</dd></div>
+
       </dl>
     `;
   }
