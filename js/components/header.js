@@ -69,7 +69,7 @@ function syncHeaderHeight(target, headerEl) {
   const px = `${height}px`;
   document.documentElement.style.setProperty('--header-height', px);
   if (target) {
-    target.style.minHeight = px;
+    target.style.minHeight = '0px';
   }
 }
 
