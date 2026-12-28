@@ -3,7 +3,9 @@ import {
   doc,
   getDoc,
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
-import { auth, db } from '../../firebase/auth-service.js';
+import { auth } from '../../firebase/auth-service.js';
+import { db } from '../../firebase/firebase-config.js'; // use your real Firestore export file
+
 
 function buildLoginRedirectUrl() {
   const fileName = window.location.pathname.split('/').pop() || 'index.html';
