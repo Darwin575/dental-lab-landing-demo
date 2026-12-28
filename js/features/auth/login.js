@@ -3,7 +3,7 @@ import { renderFooter } from '../../components/footer.js';
 import { getUserAccess } from './auth-guard.js';
 import {
   completeMagicLinkSignIn,
-  sendMagicLinkSignIn, // check exact export name in ./magic-link.js
+  sendMagicLinkSignIn, 
 } from './magic-link.js';
 
 // Mount shell immediately so header/footer never depend on auth or Firestore
