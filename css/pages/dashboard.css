@@ -1,0 +1,137 @@
+.dashboard-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: grid;
+  gap: 20px;
+}
+
+.dash-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+}
+
+.dash-hero-main .eyebrow {
+  margin: 0 0 4px;
+}
+
+.dash-hero-main h1 {
+  margin: 0 0 6px;
+}
+
+.dash-hero-main .muted {
+  margin: 0;
+}
+
+.dash-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dash-cases {
+  padding: 22px;
+}
+
+.dash-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dash-section-title {
+  margin: 0;
+}
+
+.dash-cases-list {
+  display: grid;
+  gap: 12px;
+}
+
+.dash-case-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.28));
+  background: var(--surface-elevated, transparent);
+}
+
+.dash-case-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.dash-case-main .muted {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.dash-case-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.modal-card {
+  width: min(620px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
+  border-radius: var(--radius-lg, 14px);
+  background: var(--surface, #ffffff);
+  color: var(--text, inherit);
+}
+
+.modal-card::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.dash-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 16px 0 0;
+}
+
+.dash-detail-grid dt {
+  font-size: 0.8rem;
+  color: var(--text-muted, #64748b);
+}
+
+.dash-detail-grid dd {
+  margin: 2px 0 0;
+  word-break: break-word;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 680px) {
+  .dash-hero,
+  .dash-case-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dash-case-actions {
+    justify-content: flex-end;
+  }
+
+  .dash-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
