@@ -107,10 +107,9 @@ function switchTab(tabName) {
 }
 
 function hasMissingFiles(item) {
-  const links = item.scanLinks || item.files || item.attachments;
-  if (Array.isArray(links)) return links.length === 0;
-  return !item.scanUrl && !item.stlUrl;
+  return item.filesMeta.length === 0 && !item.externalFileLink;
 }
+
 
 function updateKpis() {
   const pendingCount = clinicsData.filter((c) => (c.status || 'pending') === 'pending').length;
