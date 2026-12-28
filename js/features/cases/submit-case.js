@@ -826,18 +826,27 @@ async function resolveUserAccess(user) {
 
   state.user = user;
   try {
-    const snap = await getDoc(doc(db, 'users', user.uid));
-    const profile = snap.exists() ? snap.data() : {};
+    const [userSnap, clinicSnap] = await Promise.all([
+      getDoc(doc(db, 'users', user.uid)),
+      getDoc(doc(db, 'clinics', user.uid)),
+    ]);
+
+    const profile = userSnap.exists() ? userSnap.data() : {};
+    const clinic = clinicSnap.exists() ? clinicSnap.data() : {};
+
+    const role = profile.role || 'clinic';
+    const clinicStatus = clinic.status || profile.clinicStatus || 'pending';
+
     state.access = {
-      role: profile.role || 'clinic',
-      clinicStatus: profile.clinicStatus || 'pending',
-      clinicId: profile.clinicId || user.uid,
-      clinicName: profile.clinicName || '',
-      dentistName: profile.dentistName || user.displayName || '',
-      prcLicense: profile.prcLicenseNumber || '',
-      contactEmail: profile.contactEmail || user.email || '',
-      contactPhone: profile.contactPhone || '',
-      region: profile.region || '',
+      role,
+      clinicStatus,
+      clinicId: clinicSnap.exists() ? user.uid : profile.clinicId || user.uid,
+      clinicName: clinic.clinicName || clinic.name || profile.clinicName || '',
+      dentistName: clinic.dentistName || profile.dentistName || user.displayName || '',
+      prcLicense: clinic.prcLicenseNumber || clinic.prcLicense || profile.prcLicenseNumber || '',
+      contactEmail: clinic.email || clinic.contactEmail || profile.contactEmail || user.email || '',
+      contactPhone: clinic.contactPhone || profile.contactPhone || '',
+      region: clinic.region || profile.region || '',
     };
 
     if (state.access.clinicStatus === 'approved' || state.access.role === 'admin') {
@@ -861,6 +870,7 @@ async function resolveUserAccess(user) {
     state.access.clinicStatus = 'pending';
   }
 }
+
 
 function generateTrackingCode() {
   const suffix = Math.random().toString(36).slice(2, 7).toUpperCase();
