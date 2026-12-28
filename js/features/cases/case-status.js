@@ -1,42 +1,36 @@
 export const CASE_STAGES = [
   {
     key: 'received',
-    label: 'Case Received',
-    shortLabel: 'Received',
-    detail: 'Intake logged, reference verified, and preflight check queued.',
+    label: 'Received',
+    desc: 'Case details and scan metadata logged.',
   },
   {
     key: 'in_production',
-    label: 'CAD / Milling & Lab Work',
-    shortLabel: 'In Production',
-    detail: 'Margin design, scan alignment, and fabrication in progress.',
+    label: 'In Production',
+    desc: 'The restoration is being fabricated.',
   },
   {
     key: 'qc',
-    label: 'Quality Control & Shade Check',
-    shortLabel: 'QC Check',
-    detail: 'Fit, contacts, FDI tooth count, and shade verified before dispatch.',
+    label: 'Quality Check',
+    desc: 'Undergoing fit, margin, and shade inspection.',
   },
   {
     key: 'shipped',
-    label: 'Dispatched to Clinic',
-    shortLabel: 'Shipped',
-    detail: 'Handed off to courier or clinic pickup with tracking details.',
+    label: 'Shipped',
+    desc: 'Handed over to courier or lab dispatch.',
   },
   {
     key: 'delivered',
     label: 'Delivered',
-    shortLabel: 'Delivered',
-    detail: 'Received by clinic; ready for chairside try-in or cementation.',
+    desc: 'Received by the dental clinic.',
   },
 ];
 
-const STAGE_INDEX = new Map(CASE_STAGES.map((s, i) => [s.key, i]));
-
-export function normalizeCaseStatus(status) {
-  return STAGE_INDEX.has(status) ? status : 'received';
+export function getStageIndex(status) {
+  const idx = CASE_STAGES.findIndex((s) => s.key === status);
+  return idx >= 0 ? idx : 0;
 }
 
-export function getStageIndex(status) {
-  return STAGE_INDEX.get(normalizeCaseStatus(status)) ?? 0;
+export function getStageMeta(status) {
+  return CASE_STAGES[getStageIndex(status)];
 }
