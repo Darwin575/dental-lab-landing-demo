@@ -244,6 +244,20 @@ function renderActiveQueue() {
 async function setClinicStatus(clinic, nextStatus) {
   try {
     setFeedback(`Updating ${clinic.clinicName || clinic.email || clinic.id} to ${nextStatus}...`);
+    const emailKey = (clinic.email || clinic.contactEmail || '').trim().toLowerCase();
+if (emailKey) {
+  await setDoc(
+    doc(db, 'approved_emails', emailKey),
+    {
+      status: nextStatus, // 'approved' or 'rejected'
+      clinicId: clinic.id,
+      reviewedBy: activeAdminUid,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
 
     if (nextStatus === 'approved') {
       await setDoc(
