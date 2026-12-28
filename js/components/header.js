@@ -56,15 +56,18 @@ function bindThemeToggle(target) {
   });
 }
 
-function syncHeaderHeight(target, headerEl) {
+function syncHeaderOffset(target, headerEl) {
   if (!headerEl) return;
   const height = Math.ceil(headerEl.getBoundingClientRect().height);
-  if (height <= 0) return;
+  if (height <= 0 || height > 140) return;
   document.documentElement.style.setProperty('--header-height', `${height}px`);
-  if (target) target.style.minHeight = '0px';
+  if (target) {
+    target.style.minHeight = '0px';
+    target.style.height = 'auto';
+  }
 }
 
-function bindHeaderHeightSync(target, headerEl) {
+function bindHeaderOffsetSync(target, headerEl) {
   if (headerResizeObserver) {
     headerResizeObserver.disconnect();
     headerResizeObserver = null;
@@ -76,12 +79,13 @@ function bindHeaderHeightSync(target, headerEl) {
   }
   if (!headerEl) return;
 
-  const runSync = () => syncHeaderHeight(target, headerEl);
+  const runSync = () => syncHeaderOffset(target, headerEl);
   runSync();
 
   if (typeof ResizeObserver !== 'undefined') {
     headerResizeObserver = new ResizeObserver(runSync);
-    headerResizeObserver.observe(headerEl);
+    const barEl = headerEl.querySelector('.header-bar') || headerEl;
+    headerResizeObserver.observe(barEl);
   }
 
   boundResizeSync = runSync;
@@ -91,22 +95,49 @@ function bindHeaderHeightSync(target, headerEl) {
 
 function currentPageName() {
   const raw = window.location.pathname.split('/').pop() || 'index.html';
+  if (!raw) return 'index.html';
   return raw.endsWith('.html') ? raw.toLowerCase() : `${raw.toLowerCase()}.html`;
 }
 
 function isSamePage(targetHref) {
-  const clean = targetHref.replace(/^\.\//, '').split('#')[0].toLowerCase();
-  return currentPageName() === clean;
+  const cleanPath = (targetHref.split('#')[0] || '')
+    .replace(/^\.\//, '')
+    .split('/')
+    .pop()
+    ?.toLowerCase();
+  return Boolean(cleanPath) && currentPageName() === cleanPath;
 }
 
-function setNavActiveStates(target) {
-  target.querySelectorAll('nav a[href]').forEach((link) => {
+function syncNavVisibility(target) {
+  const page = currentPageName();
+
+  target.querySelectorAll('#site-nav > a[href]').forEach((link) => {
+    if (link.id === 'nav-auth-link') return;
+
     const href = link.getAttribute('href') || '';
-    if (!href || href.startsWith('#')) return;
+    const [rawPath, hash] = href.split('#');
+    const cleanPath = (rawPath || '')
+      .replace(/^\.\//, '')
+      .split('/')
+      .pop()
+      ?.toLowerCase();
+
+    // Keep same-page anchors (e.g., #services on index.html) visible
+    if (hash && cleanPath === page) {
+      link.hidden = false;
+      link.classList.remove('is-active');
+      link.removeAttribute('aria-current');
+      return;
+    }
+
     const isCurrent = isSamePage(href);
+    link.hidden = isCurrent;
     link.classList.toggle('is-active', isCurrent);
-    if (isCurrent) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
+    if (isCurrent) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
   });
 }
 
@@ -119,7 +150,6 @@ function bindMobileMenu(target, headerEl) {
     nav.classList.toggle('is-open', open);
     menuBtn.setAttribute('aria-expanded', String(open));
     menuBtn.textContent = open ? '✕' : '☰';
-    syncHeaderHeight(target, headerEl);
   };
 
   setOpen(false);
@@ -127,23 +157,25 @@ function bindMobileMenu(target, headerEl) {
   if (!menuBtn.dataset.bound) {
     menuBtn.dataset.bound = '1';
 
-    menuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
+    menuBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
       setOpen(!nav.classList.contains('is-open'));
     });
 
-    nav.addEventListener('click', (e) => {
-      if (e.target.closest('a')) setOpen(false);
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!headerEl?.contains(e.target) && nav.classList.contains('is-open')) {
+    nav.addEventListener('click', (event) => {
+      if (event.target.closest('a')) {
         setOpen(false);
       }
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+    document.addEventListener('click', (event) => {
+      if (nav.classList.contains('is-open') && !headerEl?.contains(event.target)) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && nav.classList.contains('is-open')) {
         setOpen(false);
         menuBtn.focus();
       }
@@ -173,8 +205,8 @@ function bindAuthNavState(target, headerEl) {
     authLink.textContent = 'Sign In';
     authLink.hidden = isSamePage('./login.html');
     signOutBtn.hidden = true;
-    setNavActiveStates(target);
-    syncHeaderHeight(target, headerEl);
+    syncNavVisibility(target);
+    syncHeaderOffset(target, headerEl);
   };
 
   setSignedOut();
@@ -193,7 +225,9 @@ function bindAuthNavState(target, headerEl) {
     });
   }
 
-  if (unsubscribeAuth) unsubscribeAuth();
+  if (unsubscribeAuth) {
+    unsubscribeAuth();
+  }
 
   unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
     const seq = ++authCheckSeq;
@@ -226,40 +260,45 @@ function bindAuthNavState(target, headerEl) {
     authLink.textContent = portalLabel;
     authLink.hidden = isSamePage(portalHref);
 
-    setNavActiveStates(target);
-    syncHeaderHeight(target, headerEl);
+    syncNavVisibility(target);
+    syncHeaderOffset(target, headerEl);
   });
 }
 
 export function renderHeader(targetSelector = '#header-slot') {
   const target = document.querySelector(targetSelector);
-  if (!target) return;
+  if (!target) {
+    console.warn('[header] target not found:', targetSelector);
+    return;
+  }
 
   target.innerHTML = `
     <header class="site-header">
-      <a href="./index.html#hero" class="logo" aria-label="Dental Lab Demo homepage">
-        Dental Lab Demo
-      </a>
+      <div class="header-bar">
+        <a href="./index.html#hero" class="logo" aria-label="Dental Lab Demo homepage">
+          Dental Lab Demo
+        </a>
 
-      <div class="header-actions">
-        <button
-          id="theme-toggle"
-          type="button"
-          aria-label="Switch to dark mode"
-          aria-pressed="false"
-        >
-          🌙
-        </button>
-        <button
-          id="nav-menu-toggle"
-          class="nav-menu-toggle"
-          type="button"
-          aria-label="Toggle navigation menu"
-          aria-expanded="false"
-          aria-controls="site-nav"
-        >
-          ☰
-        </button>
+        <div class="header-actions">
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="Switch to dark mode"
+            aria-pressed="false"
+          >
+            🌙
+          </button>
+          <button
+            id="nav-menu-toggle"
+            class="nav-menu-toggle"
+            type="button"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="site-nav"
+          >
+            ☰
+          </button>
+        </div>
       </div>
 
       <nav id="site-nav" class="site-nav" aria-label="Main navigation">
@@ -276,8 +315,8 @@ export function renderHeader(targetSelector = '#header-slot') {
   `;
 
   const headerEl = target.querySelector('.site-header');
-  setNavActiveStates(target);
-  bindHeaderHeightSync(target, headerEl);
+  syncNavVisibility(target);
+  bindHeaderOffsetSync(target, headerEl);
 
   try {
     bindThemeToggle(target);
