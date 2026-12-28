@@ -1,17 +1,13 @@
-export function renderFooter(targetSelector = '#footer-slot') {
-  const target = document.querySelector(targetSelector);
-  if (!target) return;
+export function renderFooter(target = '#footer-slot') {
+  const host =
+    (typeof target === 'string' ? document.querySelector(target) : target) ||
+    document.querySelector('footer.site-footer');
+  if (!host) return null;
 
-  target.innerHTML = `
-    <footer class="site-footer">
-      <p><strong>Dental Lab Demo</strong></p>
-      <p>
-        A mobile-first UX prototype for dental laboratory services and case management.
-      </p>
-      <p>
-        Independent demonstration project. Not affiliated with or operated by NovaDent Labs.
-      </p>
-      <a href="#top">Back to Top</a>
-    </footer>
+  host.classList.add('site-footer', 'navy-footer');
+  host.innerHTML = `
+    <p><strong>Digital Lab Portal</strong> · Clinic &amp; Admin Workspace</p>
+    <a href="#top">Back to top</a>
   `;
+  return host;
 }
