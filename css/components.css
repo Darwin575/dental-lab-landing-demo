@@ -1,6 +1,9 @@
 /* Header */
 
 #header-slot {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   min-height: 0;
 }
 
@@ -10,11 +13,7 @@
 }
 
 .site-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 100;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -31,6 +30,7 @@
 :root:not([data-theme="dark"]):not(.theme-dark):not(.dark) .site-header {
   background: rgba(255, 255, 255, 0.88);
 }
+
 
 .logo {
   min-width: 0;
