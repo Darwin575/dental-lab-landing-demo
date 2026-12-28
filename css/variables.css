@@ -1,7 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 :root {
-  /* Palette */
   --bg: #ffffff;
   --surface: #f8fafc;
   --surface-2: #eef4f6;
@@ -17,7 +16,6 @@
   --navy: #0f172a;
   --navy-2: #1e293b;
 
-  /* Semantic aliases */
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-card: var(--bg);
@@ -31,12 +29,10 @@
   --color-success: #0f766e;
   --color-error: #dc2626;
 
-  /* Typography */
   --font: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Space Grotesk', var(--font);
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Spacing & Layout */
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
   --space-md: 1rem;
@@ -44,10 +40,9 @@
   --space-xl: 2rem;
   --space-2xl: 3.5rem;
   --header-height: 68px;
-  --utility-height: 34px;
+  --utility-height: 0px;
   --container-width: 1240px;
 
-  /* Chrome */
   --radius: 12px;
   --radius-sm: 8px;
   --radius-lg: 20px;
@@ -56,7 +51,9 @@
 }
 
 :root[data-theme="dark"],
-html[data-theme="dark"] {
+html[data-theme="dark"],
+html.theme-dark,
+html.dark {
   --bg: #0b1220;
   --surface: #0f172a;
   --surface-2: #162235;
