@@ -4,6 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Console — Dental Lab Demo</title>
+
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('novadent_theme');
+      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+      const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
+      const root = document.documentElement;
+      root.dataset.theme = isDark ? 'dark' : 'light';
+      root.classList.toggle('theme-dark', isDark);
+      root.classList.toggle('dark', isDark);
+    } catch {
+      // Ignore storage access errors on static hosts
+    }
+  </script>
+
   <link rel="stylesheet" href="./css/variables.css">
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/layout.css">
@@ -168,6 +183,7 @@
       </header>
 
       <div id="inspector-body" class="inspector-body"></div>
+      <div id="inspector-timeline" class="inspector-timeline"></div>
 
       <footer class="inspector-footer">
         <div class="inspector-status-control">
@@ -180,6 +196,17 @@
             <option value="delivered">Delivered</option>
           </select>
         </div>
+
+        <div class="inspector-status-control">
+          <label for="inspector-status-note">Milestone Note (visible in tracker)</label>
+          <input
+            id="inspector-status-note"
+            type="text"
+            maxlength="180"
+            placeholder="e.g., Margin verified, courier waybill #..."
+          >
+        </div>
+
         <button id="inspector-save-status-btn" type="button" class="btn btn-small">
           Save Status
         </button>
