@@ -39,8 +39,9 @@ export async function getUserAccess(uid) {
 
   const clinicSnap = await getDoc(doc(db, 'clinics', uid));
   const clinicStatus = clinicSnap.exists() ? clinicSnap.data()?.status : 'pending';
-  // Point approved clinics to ./submit-case.html until ./dashboard.html is published
-  const targetPage = clinicStatus === 'approved' ? './submit-case.html' : './pending.html';
+  // Point approved clinics to ./submit-case.html until ./dashboard.html is published.
+  // Unapproved accounts are gated before magic-link login, so fall back to ./login.html.
+  const targetPage = clinicStatus === 'approved' ? './submit-case.html' : './login.html';
 
   return { role: 'clinic', clinicStatus, targetPage };
 }
@@ -56,7 +57,7 @@ export async function requireRole(expectedRole) {
 
   if (expectedRole === 'clinic-approved' && access.role !== 'admin') {
     if (access.clinicStatus !== 'approved') {
-      window.location.replace('./pending.html');
+      window.location.replace('./login.html');
       return null;
     }
   }
