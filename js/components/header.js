@@ -95,8 +95,28 @@ function bindHeaderHeightSync(target, headerEl) {
   window.addEventListener('orientationchange', boundResizeSync, { passive: true });
 }
 
-function isAccountPage() {
-  return /(?:dashboard|admin|profile)(?:\.html)?$/i.test(window.location.pathname);
+function currentPageName() {
+  const raw = window.location.pathname.split('/').pop() || 'index.html';
+  return raw.endsWith('.html') ? raw.toLowerCase() : `${raw.toLowerCase()}.html`;
+}
+
+function isSamePage(targetHref) {
+  const clean = targetHref.replace(/^\.\//, '').split('#')[0].toLowerCase();
+  return currentPageName() === clean;
+}
+
+function setNavActiveStates(target) {
+  target.querySelectorAll('nav a[href]').forEach((link) => {
+    const href = link.getAttribute('href') || '';
+    if (!href || href.startsWith('#')) return;
+    const isCurrent = isSamePage(href);
+    link.classList.toggle('is-active', isCurrent);
+    if (isCurrent) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
 }
 
 async function loadUserAccess(uid) {
@@ -108,7 +128,6 @@ async function loadUserAccess(uid) {
   } catch (err) {
     console.warn('[header] auth-guard import failed, falling back:', err);
   }
-  // Never fall back to ./dashboard.html while that page is unbuilt
   return { role: 'unknown', clinicStatus: 'pending' };
 }
 
@@ -120,8 +139,9 @@ function bindAuthNavState(target) {
   const setSignedOut = () => {
     authLink.href = './login.html';
     authLink.textContent = 'Sign In';
-    authLink.hidden = false;
+    authLink.hidden = isSamePage('./login.html');
     signOutBtn.hidden = true;
+    setNavActiveStates(target);
     syncHeaderHeight(target, target.querySelector('.site-header'));
   };
 
@@ -153,24 +173,32 @@ function bindAuthNavState(target) {
       return;
     }
 
-    authLink.hidden = false;
-    signOutBtn.hidden = !isAccountPage();
+    // Show Sign Out on every page while signed in (mobile & desktop)
+    signOutBtn.hidden = false;
 
     const access = await loadUserAccess(user.uid);
     if (seq !== authCheckSeq) return;
 
+    let portalHref = './submit-case.html';
+    let portalLabel = 'Submit Case';
+
     if (access.role === 'admin') {
-      authLink.href = './admin.html';
-      authLink.textContent = 'Admin';
+      portalHref = './admin.html';
+      portalLabel = 'Admin';
     } else if (access.clinicStatus === 'approved') {
-      // Swap to ./dashboard.html once that file exists in the repo root
-      authLink.href = './submit-case.html';
-      authLink.textContent = 'Dashboard';
+      portalHref = './dashboard.html';
+      portalLabel = 'Dashboard';
     } else {
-      authLink.href = './pending.html';
-      authLink.textContent = 'Pending';
+      portalHref = './submit-case.html';
+      portalLabel = 'Guest Intake';
     }
 
+    authLink.href = portalHref;
+    authLink.textContent = portalLabel;
+    // Hide the portal link when already on that exact page to avoid self-reload
+    authLink.hidden = isSamePage(portalHref);
+
+    setNavActiveStates(target);
     syncHeaderHeight(target, target.querySelector('.site-header'));
   });
 }
@@ -189,13 +217,14 @@ export function renderHeader(targetSelector = '#header-slot') {
       </a>
 
       <nav aria-label="Main navigation">
+        <a href="./index.html">Home</a>
         <a href="./index.html#services">Services</a>
         <a href="./track-case.html">Track Case</a>
+        <a href="./submit-case.html" class="btn btn-small">Submit Case</a>
         <a id="nav-auth-link" href="./login.html" class="btn btn-small btn-secondary">Sign In</a>
         <button id="nav-signout-btn" type="button" class="btn btn-small btn-secondary" hidden>
           Sign Out
         </button>
-        <a href="./submit-case.html" class="btn btn-small">Submit Case</a>
         <button
           id="theme-toggle"
           type="button"
@@ -207,6 +236,8 @@ export function renderHeader(targetSelector = '#header-slot') {
       </nav>
     </header>
   `;
+
+  setNavActiveStates(target);
 
   const headerEl = target.querySelector('.site-header');
   bindHeaderHeightSync(target, headerEl);
