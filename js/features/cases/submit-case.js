@@ -930,6 +930,19 @@ async function handleSubmit(event) {
 
   try {
     const docRef = await addDoc(collection(db, 'cases'), caseDoc);
+    const emailKey = data.contactEmail.trim().toLowerCase();
+if (!isVerifiedClinic && emailKey) {
+  const existingSnap = await getDoc(doc(db, 'approved_emails', emailKey));
+  if (!existingSnap.exists()) {
+    await setDoc(doc(db, 'approved_emails', emailKey), {
+      status: 'pending',
+      clinicName: data.clinicName,
+      lastCaseId: docRef.id,
+      updatedAt: serverTimestamp(),
+    });
+  }
+}
+
     clearDraftStorage();
     FILE_SLOTS.forEach((slot) => {
       if (els.fileInputs[slot.key]) els.fileInputs[slot.key].value = '';
