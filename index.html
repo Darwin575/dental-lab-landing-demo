@@ -26,11 +26,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <span class="pill-badge">For Dentists &amp; Dental Clinics</span>
-          <h1 class="font-display">Digital Dental Laboratory Portal.</h1>
-          <p>
-            CAD/CAM crowns, bridges, implants, and removable prosthetics — submitted with FDI tooth
-            charts, intraoral scans, and shade notes, with live status tracking from intake to dispatch.
-          </p>
+          <h1>Digital Dental Laboratory Portal.</h1>
+          <p>CAD/CAM crowns, bridges, implants, and removable prosthetics — submitted with FDI tooth charts, intraoral scans, and live status tracking.</p>
           <div class="hero-actions">
             <a href="./submit-case.html" class="btn">Submit a Case</a>
             <button type="button" class="btn btn-secondary" data-open-modal="price">Download Price Sheet</button>
@@ -47,7 +44,7 @@
           <img src="./assets/crowns-offer.webp" alt="Ceramic crowns and implant abutment" class="offer-media">
           <div class="offer-body">
             <span class="font-mono2 offer-tag">Clinic Program</span>
-            <h2 class="font-display">Digital Onboarding &amp; Scanner Check</h2>
+            <h2>Digital Onboarding &amp; Scanner Check</h2>
             <p>Estimate whether your monthly case volume fits a scanner-ready workflow.</p>
             <ul>
               <li>STL / PLY / OBJ compatible</li>
@@ -59,29 +56,29 @@
       </div>
     </section>
 
-    <section id="products" class="section-band">
+    <section id="products">
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="font-mono2 eyebrow">Products</p>
-            <h2 class="font-display">Comprehensive Dental Solutions</h2>
+            <p class="eyebrow">Products</p>
+            <h2>Comprehensive Dental Solutions</h2>
           </div>
-          <p class="muted">Four product lines, one digital workflow — every case tracked from intake to dispatch.</p>
+          <p class="muted">Four product lines, one digital workflow.</p>
         </div>
         <div id="products-grid" class="products-grid"></div>
         <div id="product-drawer" class="product-drawer" hidden></div>
       </div>
     </section>
 
-    <section id="workflow" class="section-band surface-band">
+    <section id="workflow" class="surface-band">
       <div class="container">
-        <p class="font-mono2 eyebrow">Workflow</p>
-        <h2 class="font-display">A digital workflow your clinic already speaks</h2>
+        <p class="eyebrow">Workflow</p>
+        <h2>A digital workflow your clinic already speaks</h2>
         <div class="bento-grid">
           <article class="bento-wide">
             <div class="bento-copy">
-              <h3 class="font-display">End-to-End CAD/CAM &amp; Case Review</h3>
-              <p>From scan intake and FDI chart verification to milling, printing, and final QA — with clear revision notes before dispatch.</p>
+              <h3>End-to-End CAD/CAM &amp; Case Review</h3>
+              <p>From scan intake and FDI verification to milling, printing, and final QA.</p>
               <div class="compat-chips">
                 <span>Medit</span><span>3Shape TRIOS</span><span>iTero</span><span>Primescan</span><span>3D Printing</span>
               </div>
@@ -89,11 +86,11 @@
             <img src="./assets/lab-cad.webp" alt="Digital dental lab CAD design and milling" class="bento-img">
           </article>
           <article id="pricing" class="bento-card">
-            <h3 class="font-display">Rate Card &amp; Case Logistics</h3>
+            <h3>Rate Card &amp; Case Logistics</h3>
             <ul>
-              <li>Structured stage-by-stage tracking</li>
-              <li>Scheduled pickup &amp; dispatch notes</li>
-              <li>Account-based rate sheet export</li>
+              <li>Stage-by-stage tracking</li>
+              <li>Scheduled pickup notes</li>
+              <li>Rate sheet export</li>
             </ul>
             <button type="button" class="btn btn-secondary btn-block" data-open-modal="price">Download Price Sheet</button>
           </article>
@@ -105,10 +102,10 @@
       </div>
     </section>
 
-    <section id="faqs" class="section-band">
+    <section id="faqs">
       <div class="container narrow">
-        <p class="font-mono2 eyebrow center">FAQs</p>
-        <h2 class="font-display center">Frequently Asked Questions</h2>
+        <p class="eyebrow text-center">FAQs</p>
+        <h2 class="text-center">Frequently Asked Questions</h2>
         <div id="faq-list" class="faq-list"></div>
       </div>
     </section>
@@ -116,7 +113,7 @@
     <section class="cta-band">
       <div class="container">
         <div class="cta-box blueprint-dark">
-          <h2 class="font-display">Ready to streamline your lab workflow?</h2>
+          <h2>Ready to streamline your lab workflow?</h2>
           <p>Submit a new case with your FDI prescription or look up an existing reference ID.</p>
           <div class="cta-actions">
             <a href="./submit-case.html" class="btn btn-light">Submit a Case</a>
@@ -129,16 +126,13 @@
 
   <dialog id="info-dialog" class="info-dialog">
     <div class="dialog-head">
-      <h2 id="dialog-title" class="font-display"></h2>
+      <h2 id="dialog-title"></h2>
       <button type="button" id="dialog-close" class="btn btn-small btn-secondary">Close</button>
     </div>
     <div id="dialog-body"></div>
   </dialog>
 
-  <footer class="site-footer navy-footer">
-    <p><strong>Digital Lab Portal</strong> · Clinic &amp; Admin Workspace</p>
-    <a href="#top">Back to top</a>
-  </footer>
+  <div id="footer-slot"></div>
 
   <script type="module" src="./js/pages/landing-page.js"></script>
 </body>
