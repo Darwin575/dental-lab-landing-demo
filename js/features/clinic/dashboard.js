@@ -1,0 +1,184 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { db } from '../../firebase/firebase-config.js';
+import { renderHeader } from '../../components/header.js';
+import { renderFooter } from '../../components/footer.js';
+import { getStageMeta } from '../cases/case-status.js';
+
+renderHeader('#header-slot');
+renderFooter('#footer-slot');
+
+const els = {
+  clinicName: document.querySelector('#dash-clinic-name'),
+  clinicMeta: document.querySelector('#dash-clinic-meta'),
+  submitBtn: document.querySelector('#dash-submit-case'),
+  casesCount: document.querySelector('#dash-cases-count'),
+  casesList: document.querySelector('#dash-cases-list'),
+  dialog: document.querySelector('#clinic-case-dialog'),
+  dialogBody: document.querySelector('#clinic-case-dialog-body'),
+  dialogTrackLink: document.querySelector('#clinic-dialog-track-link'),
+};
+
+const casesById = new Map();
+
+function escapeHtml(value = '') {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function formatDetailsHtml(id, data) {
+  const clinic = data.clinic || {};
+  const restoration = data.restoration || {};
+  const attachments = data.attachments || {};
+  const files = Array.isArray(attachments.metadata) ? attachments.metadata : [];
+  const stage = getStageMeta(data.status || 'received');
+
+  const teeth =
+    Array.isArray(restoration.selectedTeeth) && restoration.selectedTeeth.length
+      ? restoration.selectedTeeth.join(', ')
+      : restoration.toothNumbers || '—';
+
+  const rx =
+    Array.isArray(restoration.rxChecklist) && restoration.rxChecklist.length
+      ? restoration.rxChecklist.join(', ')
+      : '—';
+
+  return `
+    <h3>${escapeHtml(data.trackingCode || id)} · ${escapeHtml(restoration.caseType || 'Case')}</h3>
+    <p class="muted">Ref: <code>${escapeHtml(id)}</code> · Status: <strong>${escapeHtml(stage.label)}</strong></p>
+    <dl class="dash-detail-grid">
+      <div><dt>Patient Ref</dt><dd>${escapeHtml(restoration.patientRef || '—')}</dd></div>
+      <div><dt>Teeth (FDI)</dt><dd>${escapeHtml(teeth)}</dd></div>
+      <div><dt>Shade / Stump</dt><dd>${escapeHtml(restoration.shade || '—')} / ${escapeHtml(restoration.stumpShade || '—')}</dd></div>
+      <div><dt>Due Date</dt><dd>${escapeHtml(restoration.dueDate || 'Not set')}</dd></div>
+      <div><dt>Dentist / PRC</dt><dd>${escapeHtml(clinic.dentistName || '—')} · ${escapeHtml(clinic.prcLicenseNumber || '—')}</dd></div>
+      <div><dt>Rx Checklist</dt><dd>${escapeHtml(rx)}</dd></div>
+      <div><dt>External Link</dt><dd>${attachments.externalFileLink ? escapeHtml(attachments.externalFileLink) : '—'}</dd></div>
+      <div><dt>Files</dt><dd>${files.length ? files.map((f) => escapeHtml(f.name)).join(', ') : 'Metadata only / none'}</dd></div>
+      <div><dt>Notes</dt><dd>${escapeHtml(restoration.notes || '—')}</dd></div>
+    </dl>
+  `;
+}
+
+function renderCases(docs) {
+  casesById.clear();
+
+  if (els.casesCount) {
+    els.casesCount.textContent = `${docs.length} case${docs.length === 1 ? '' : 's'}`;
+  }
+
+  if (!docs.length) {
+    els.casesList.innerHTML = '<p class="muted">No cases linked to this clinic account yet.</p>';
+    return;
+  }
+
+  els.casesList.innerHTML = docs
+    .map((snap) => {
+      const data = snap.data() || {};
+      casesById.set(snap.id, data);
+
+      const code = data.trackingCode || snap.id;
+      const type = data.restoration?.caseType || 'Case';
+      const patient = data.restoration?.patientRef || 'No ref';
+      const stage = getStageMeta(data.status || 'received');
+      const trackHref = `./track-case.html?ref=${encodeURIComponent(snap.id)}`;
+
+      return `
+        <article class="dash-case-row" data-case-id="${escapeHtml(snap.id)}">
+          <div class="dash-case-main">
+            <strong>${escapeHtml(code)}</strong>
+            <span class="badge">${escapeHtml(stage.label)}</span>
+            <div class="muted">${escapeHtml(type)} · Patient: ${escapeHtml(patient)}</div>
+          </div>
+          <div class="dash-case-actions">
+            <button type="button" class="btn btn-secondary btn-small" data-open-details="${escapeHtml(snap.id)}">
+              Details
+            </button>
+            <a class="btn btn-small" href="${trackHref}">Track</a>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+async function guardClinicAccess() {
+  const mod = await import('../auth/auth-guard.js');
+  if (typeof mod.requireRole === 'function') {
+    const session = await mod.requireRole('clinic-approved');
+    if (session?.user) return session.user;
+  }
+  if (typeof mod.getUserAccess === 'function' && auth.currentUser) {
+    const access = await mod.getUserAccess(auth.currentUser.uid);
+    if (access.role === 'admin') {
+      window.location.replace('./admin.html');
+      return null;
+    }
+    if (access.clinicStatus === 'approved') {
+      return auth.currentUser;
+    }
+  }
+  window.location.replace('./login.html');
+  return null;
+}
+
+async function initDashboard() {
+  const user = await guardClinicAccess();
+  if (!user) return;
+
+  const [userSnap, clinicSnap] = await Promise.all([
+    getDoc(doc(db, 'users', user.uid)),
+    getDoc(doc(db, 'clinics', user.uid)),
+  ]);
+
+  const u = userSnap.exists() ? userSnap.data() : {};
+  const c = clinicSnap.exists() ? clinicSnap.data() : {};
+
+  const clinicName = c.clinicName || c.name || u.clinicName || 'Approved Clinic';
+  const dentist = c.dentistName || u.dentistName || user.email || '';
+  const prc = c.prcLicenseNumber || c.prcLicense || '';
+
+  if (els.clinicName) els.clinicName.textContent = clinicName;
+  if (els.clinicMeta) {
+    els.clinicMeta.textContent = [dentist, prc ? `PRC ${prc}` : ''].filter(Boolean).join(' · ');
+  }
+
+  if (els.submitBtn) els.submitBtn.href = './submit-case.html';
+
+  try {
+    const q = query(collection(db, 'cases'), where('submittedByUid', '==', user.uid));
+    const snap = await getDocs(q);
+    renderCases(snap.docs);
+  } catch {
+    if (els.casesCount) els.casesCount.textContent = '';
+    els.casesList.innerHTML =
+      '<p class="muted">My Cases query is waiting on the final Firestore rules update. Submit a case or track directly with your reference ID.</p>';
+  }
+}
+
+els.casesList?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-open-details]');
+  if (!btn) return;
+
+  const id = btn.dataset.openDetails;
+  const data = casesById.get(id);
+  if (!data || !els.dialog || !els.dialogBody) return;
+
+  els.dialogBody.innerHTML = formatDetailsHtml(id, data);
+  if (els.dialogTrackLink) {
+    els.dialogTrackLink.href = `./track-case.html?ref=${encodeURIComponent(id)}`;
+  }
+  els.dialog.showModal();
+});
+
+initDashboard();
