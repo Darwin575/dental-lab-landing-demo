@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clinic Dashboard — NovaDent Labs</title>
+  <link rel="stylesheet" href="../../css/variables.css" />
+  <link rel="stylesheet" href="../../css/base.css" />
+  <link rel="stylesheet" href="../../css/layout.css" />
+  <link rel="stylesheet" href="../../css/components.css" />
+  <link rel="stylesheet" href="../../css/pages/dashboard.css" />
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main class="page-shell dashboard-shell">
+    <section class="card dash-hero" aria-labelledby="dash-clinic-name">
+      <div class="dash-hero-main">
+        <p class="eyebrow">Approved Clinic Portal</p>
+        <h1 id="dash-clinic-name">Clinic Dashboard</h1>
+        <p class="muted" id="dash-clinic-meta">Loading clinic profile…</p>
+      </div>
+      <div class="dash-hero-actions">
+        <a id="dash-submit-case" class="btn" href="./submit-case.html">Submit Case</a>
+      </div>
+    </section>
+
+    <section class="card dash-cases" aria-labelledby="dash-cases-heading">
+      <div class="dash-section-head">
+        <h2 id="dash-cases-heading" class="dash-section-title">My Cases</h2>
+        <span class="muted" id="dash-cases-count"></span>
+      </div>
+      <div id="dash-cases-list" class="dash-cases-list" role="status" aria-live="polite">
+        <p class="muted">Loading submitted cases…</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="clinic-case-dialog" class="modal-card">
+    <div id="clinic-case-dialog-body"></div>
+    <div class="modal-actions">
+      <a id="clinic-dialog-track-link" class="btn" href="./track-case.html">Open Timeline Tracker</a>
+      <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Close</button>
+    </div>
+  </dialog>
+
+  <div id="footer-slot"></div>
+
+  <script type="module" src="./dashboard.js"></script>
+</body>
+</html>
