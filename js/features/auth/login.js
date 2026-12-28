@@ -1,3 +1,8 @@
+import {
+  doc,
+  getDoc,
+} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { db } from '../../firebase/firebase-config.js';
 import { renderHeader } from '../../components/header.js';
 import { renderFooter } from '../../components/footer.js';
 import { getUserAccess } from './auth-guard.js';
@@ -65,7 +70,7 @@ function resolveDestination(access) {
     return './submit-case.html';
   }
 
-  return './pending.html';
+  return './login.html';
 }
 
 // Recover and strip any leaked ?email= query param from an earlier native reload.
@@ -94,9 +99,47 @@ form?.addEventListener('submit', async (event) => {
   }
 
   if (submitBtn) submitBtn.disabled = true;
-  setStatus('Sending sign-in link...');
+  setStatus('Checking approval status...');
 
   try {
+    const emailKey = email.toLowerCase();
+    const accessSnap = await getDoc(doc(db, 'approved_emails', emailKey));
+
+    if (!accessSnap.exists()) {
+      clearCooldown();
+      setStatus(
+        'No clinic record found for that email yet. Submit a guest case first to request access.',
+        'is-error'
+      );
+      return;
+    }
+
+    const status = accessSnap.data()?.status || 'pending';
+    if (status === 'pending') {
+      clearCooldown();
+      setStatus(
+        'Your email is in our system and pending admin approval. You can still submit a guest case and track it using your tracking code.',
+        'is-error'
+      );
+      return;
+    }
+
+    if (status === 'rejected') {
+      clearCooldown();
+      setStatus(
+        'This clinic email was not approved. Please contact the lab administrator.',
+        'is-error'
+      );
+      return;
+    }
+
+    if (status !== 'approved' && status !== 'admin') {
+      clearCooldown();
+      setStatus('Account status is not eligible for sign-in links.', 'is-error');
+      return;
+    }
+
+    setStatus('Sending sign-in link...');
     const sentEmail = await requestMagicLink(email);
     setStatus(
       `Sign-in link sent to ${sentEmail}. Check your inbox and spam folder.`,
