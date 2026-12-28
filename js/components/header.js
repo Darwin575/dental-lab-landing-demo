@@ -45,8 +45,7 @@ function bindThemeToggle(target) {
   const toggleBtn = target.querySelector('#theme-toggle');
   if (!toggleBtn) return;
 
-  const currentTheme = getPreferredTheme();
-  applyTheme(currentTheme, toggleBtn);
+  applyTheme(getPreferredTheme(), toggleBtn);
 
   if (toggleBtn.dataset.bound) return;
   toggleBtn.dataset.bound = '1';
@@ -62,9 +61,7 @@ function syncHeaderHeight(target, headerEl) {
   const height = Math.ceil(headerEl.getBoundingClientRect().height);
   if (height <= 0) return;
   document.documentElement.style.setProperty('--header-height', `${height}px`);
-  if (target) {
-    target.style.minHeight = '0px';
-  }
+  if (target) target.style.minHeight = '0px';
 }
 
 function bindHeaderHeightSync(target, headerEl) {
@@ -77,7 +74,6 @@ function bindHeaderHeightSync(target, headerEl) {
     window.removeEventListener('orientationchange', boundResizeSync);
     boundResizeSync = null;
   }
-
   if (!headerEl) return;
 
   const runSync = () => syncHeaderHeight(target, headerEl);
@@ -86,8 +82,6 @@ function bindHeaderHeightSync(target, headerEl) {
   if (typeof ResizeObserver !== 'undefined') {
     headerResizeObserver = new ResizeObserver(runSync);
     headerResizeObserver.observe(headerEl);
-    const utilityEl = document.querySelector('.utility-strip');
-    if (utilityEl) headerResizeObserver.observe(utilityEl);
   }
 
   boundResizeSync = runSync;
@@ -111,12 +105,50 @@ function setNavActiveStates(target) {
     if (!href || href.startsWith('#')) return;
     const isCurrent = isSamePage(href);
     link.classList.toggle('is-active', isCurrent);
-    if (isCurrent) {
-      link.setAttribute('aria-current', 'page');
-    } else {
-      link.removeAttribute('aria-current');
-    }
+    if (isCurrent) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
+}
+
+function bindMobileMenu(target, headerEl) {
+  const menuBtn = target.querySelector('#nav-menu-toggle');
+  const nav = target.querySelector('#site-nav');
+  if (!menuBtn || !nav) return;
+
+  const setOpen = (open) => {
+    nav.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.textContent = open ? '✕' : '☰';
+    syncHeaderHeight(target, headerEl);
+  };
+
+  setOpen(false);
+
+  if (!menuBtn.dataset.bound) {
+    menuBtn.dataset.bound = '1';
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(!nav.classList.contains('is-open'));
+    });
+
+    nav.addEventListener('click', (e) => {
+      if (e.target.closest('a')) setOpen(false);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!headerEl?.contains(e.target) && nav.classList.contains('is-open')) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        setOpen(false);
+        menuBtn.focus();
+      }
+    });
+  }
 }
 
 async function loadUserAccess(uid) {
@@ -131,7 +163,7 @@ async function loadUserAccess(uid) {
   return { role: 'unknown', clinicStatus: 'pending' };
 }
 
-function bindAuthNavState(target) {
+function bindAuthNavState(target, headerEl) {
   const authLink = target.querySelector('#nav-auth-link');
   const signOutBtn = target.querySelector('#nav-signout-btn');
   if (!authLink || !signOutBtn) return;
@@ -142,7 +174,7 @@ function bindAuthNavState(target) {
     authLink.hidden = isSamePage('./login.html');
     signOutBtn.hidden = true;
     setNavActiveStates(target);
-    syncHeaderHeight(target, target.querySelector('.site-header'));
+    syncHeaderHeight(target, headerEl);
   };
 
   setSignedOut();
@@ -161,9 +193,7 @@ function bindAuthNavState(target) {
     });
   }
 
-  if (unsubscribeAuth) {
-    unsubscribeAuth();
-  }
+  if (unsubscribeAuth) unsubscribeAuth();
 
   unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
     const seq = ++authCheckSeq;
@@ -173,7 +203,6 @@ function bindAuthNavState(target) {
       return;
     }
 
-    // Show Sign Out on every page while signed in (mobile & desktop)
     signOutBtn.hidden = false;
 
     const access = await loadUserAccess(user.uid);
@@ -195,20 +224,16 @@ function bindAuthNavState(target) {
 
     authLink.href = portalHref;
     authLink.textContent = portalLabel;
-    // Hide the portal link when already on that exact page to avoid self-reload
     authLink.hidden = isSamePage(portalHref);
 
     setNavActiveStates(target);
-    syncHeaderHeight(target, target.querySelector('.site-header'));
+    syncHeaderHeight(target, headerEl);
   });
 }
 
 export function renderHeader(targetSelector = '#header-slot') {
   const target = document.querySelector(targetSelector);
-  if (!target) {
-    console.warn('[header] target not found:', targetSelector);
-    return;
-  }
+  if (!target) return;
 
   target.innerHTML = `
     <header class="site-header">
@@ -216,15 +241,7 @@ export function renderHeader(targetSelector = '#header-slot') {
         Dental Lab Demo
       </a>
 
-      <nav aria-label="Main navigation">
-        <a href="./index.html">Home</a>
-        <a href="./index.html#services">Services</a>
-        <a href="./track-case.html">Track Case</a>
-        <a href="./submit-case.html" class="btn btn-small">Submit Case</a>
-        <a id="nav-auth-link" href="./login.html" class="btn btn-small btn-secondary">Sign In</a>
-        <button id="nav-signout-btn" type="button" class="btn btn-small btn-secondary" hidden>
-          Sign Out
-        </button>
+      <div class="header-actions">
         <button
           id="theme-toggle"
           type="button"
@@ -233,13 +250,33 @@ export function renderHeader(targetSelector = '#header-slot') {
         >
           🌙
         </button>
+        <button
+          id="nav-menu-toggle"
+          class="nav-menu-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="site-nav"
+        >
+          ☰
+        </button>
+      </div>
+
+      <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+        <a href="./index.html">Home</a>
+        <a href="./index.html#services">Services</a>
+        <a href="./track-case.html">Track Case</a>
+        <a href="./submit-case.html" class="btn btn-small">Submit Case</a>
+        <a id="nav-auth-link" href="./login.html" class="btn btn-small btn-secondary">Sign In</a>
+        <button id="nav-signout-btn" type="button" class="btn btn-small btn-secondary" hidden>
+          Sign Out
+        </button>
       </nav>
     </header>
   `;
 
-  setNavActiveStates(target);
-
   const headerEl = target.querySelector('.site-header');
+  setNavActiveStates(target);
   bindHeaderHeightSync(target, headerEl);
 
   try {
@@ -249,7 +286,13 @@ export function renderHeader(targetSelector = '#header-slot') {
   }
 
   try {
-    bindAuthNavState(target);
+    bindMobileMenu(target, headerEl);
+  } catch (err) {
+    console.error('[header] bindMobileMenu failed:', err);
+  }
+
+  try {
+    bindAuthNavState(target, headerEl);
   } catch (err) {
     console.error('[header] bindAuthNavState failed:', err);
   }
