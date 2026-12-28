@@ -5,9 +5,8 @@
 
 main {
   width: 100%;
-  padding-top: var(--header-height, 68px);
+  padding-top: 0;
 }
-
 
 section {
   padding: var(--space-2xl) 0;
