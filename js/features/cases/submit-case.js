@@ -9,7 +9,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 import { renderHeader } from '../../components/header.js';
 import { auth } from '../../firebase/auth-service.js';
-
+import { renderFooter } from '../../components/footer.js';
 const db = getFirestore();
 const DRAFT_STORAGE_KEY = 'novadent_case_draft_v3';
 const MAX_PREVIEW_FILE_BYTES = 10 * 1024 * 1024;
