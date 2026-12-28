@@ -1,53 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta
-    name="description"
-    content="Check the demonstration status of a dental laboratory case reference."
-  >
-  <title>Track a Case | Dental Lab Demo</title>
-
-  <link rel="stylesheet" href="./css/variables.css">
-  <link rel="stylesheet" href="./css/base.css">
-  <link rel="stylesheet" href="./css/layout.css">
-  <link rel="stylesheet" href="./css/components.css">
-  <link rel="stylesheet" href="./css/pages/tracking.css">
-
-  <script type="module" src="./js/features/cases/case-tracking.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Track Case — NovaDent Labs</title>
+  <link rel="stylesheet" href="../../css/variables.css" />
+  <link rel="stylesheet" href="../../css/base.css" />
+  <link rel="stylesheet" href="../../css/layout.css" />
+  <link rel="stylesheet" href="../../css/components.css" />
+  <link rel="stylesheet" href="../../css/pages/tracking.css" />
 </head>
-<body id="top">
+<body>
   <div id="header-slot"></div>
 
-  <main>
-    <section id="track-case" class="track-case">
-      <div class="section-heading">
-        <p class="eyebrow">CASE STATUS DEMO</p>
-        <h2>Track Your Case</h2>
-        <p>Enter a demonstration case ID to check its status.</p>
+  <main class="page-shell tracker-shell">
+    <header class="tracker-topbar">
+      <a class="btn btn-secondary btn-small" href="./dashboard.html">← Dashboard</a>
+      <div>
+        <p class="eyebrow">Case Tracking</p>
+        <p class="muted">Look up a submitted case using its reference ID.</p>
+      </div>
+    </header>
+
+    <form id="track-form" class="tracker-lookup">
+      <label class="sr-only" for="track-ref-input">Case Reference ID</label>
+      <input
+        id="track-ref-input"
+        type="text"
+        placeholder="Paste Case Reference ID (e.g. abc123XYZ)"
+        required
+      />
+      <button type="submit" class="btn">Track Case</button>
+    </form>
+
+    <div id="track-feedback" role="status" aria-live="polite"></div>
+
+    <section id="track-view" class="card tracker-card" hidden>
+      <div class="tracker-head">
+        <div>
+          <p class="eyebrow" id="track-clinic">Clinic</p>
+          <h1 id="track-case-type">Restoration</h1>
+          <p class="muted" id="track-meta"></p>
+        </div>
+        <span class="badge" id="track-status-pill">Received</span>
       </div>
 
-      <form id="track-form" novalidate>
-        <div class="form-group">
-          <label for="case-id">Case Reference Number</label>
-          <input
-            id="case-id"
-            name="case_id"
-            type="text"
-            placeholder="DL-2026-0001"
-            maxlength="50"
-            required
-          >
-        </div>
+      <div class="tracker-eta">
+        <strong id="track-eta-title">Estimated completion: Not available</strong>
+        <p class="muted" id="track-eta-sub">
+          Timing depends on restoration scope, scan files, and current lab queue.
+        </p>
+      </div>
 
-        <button type="submit" class="btn">Check Case Status</button>
-      </form>
-
-      <div id="track-result" role="status" aria-live="polite"></div>
+      <ol class="tracker-stepper" id="track-stepper"></ol>
     </section>
   </main>
 
   <div id="footer-slot"></div>
+
+  <script type="module" src="./track-case.js"></script>
 </body>
 </html>
