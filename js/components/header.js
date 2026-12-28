@@ -58,7 +58,8 @@ function bindThemeToggle(target) {
 
 function syncHeaderOffset(target, headerEl) {
   if (!headerEl) return;
-  const height = Math.ceil(headerEl.getBoundingClientRect().height);
+  const barEl = headerEl.querySelector('.header-bar') || headerEl;
+  const height = Math.ceil(barEl.getBoundingClientRect().height);
   if (height <= 0 || height > 140) return;
   document.documentElement.style.setProperty('--header-height', `${height}px`);
   if (target) {
@@ -122,7 +123,6 @@ function syncNavVisibility(target) {
       .pop()
       ?.toLowerCase();
 
-    // Keep same-page anchors (e.g., #services on index.html) visible
     if (hash && cleanPath === page) {
       link.hidden = false;
       link.classList.remove('is-active');
@@ -163,8 +163,26 @@ function bindMobileMenu(target, headerEl) {
     });
 
     nav.addEventListener('click', (event) => {
-      if (event.target.closest('a')) {
-        setOpen(false);
+      const link = event.target.closest('a[href]');
+      if (!link) return;
+
+      const href = link.getAttribute('href') || '';
+      const [rawPath, hash] = href.split('#');
+      const cleanPath = (rawPath || '')
+        .replace(/^\.\//, '')
+        .split('/')
+        .pop()
+        ?.toLowerCase();
+
+      setOpen(false);
+
+      if (hash && cleanPath === currentPageName()) {
+        const targetEl = document.getElementById(hash);
+        if (targetEl) {
+          event.preventDefault();
+          history.replaceState(null, '', `#${hash}`);
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       }
     });
 
@@ -275,7 +293,7 @@ export function renderHeader(targetSelector = '#header-slot') {
   target.innerHTML = `
     <header class="site-header">
       <div class="header-bar">
-        <a href="./index.html#hero" class="logo" aria-label="Dental Lab Demo homepage">
+        <a href="./index.html#top" class="logo" aria-label="Dental Lab Demo homepage">
           Dental Lab Demo
         </a>
 
@@ -303,7 +321,7 @@ export function renderHeader(targetSelector = '#header-slot') {
 
       <nav id="site-nav" class="site-nav" aria-label="Main navigation">
         <a href="./index.html">Home</a>
-        <a href="./index.html#services">Services</a>
+        <a href="./index.html#products">Services</a>
         <a href="./track-case.html">Track Case</a>
         <a href="./submit-case.html" class="btn btn-small">Submit Case</a>
         <a id="nav-auth-link" href="./login.html" class="btn btn-small btn-secondary">Sign In</a>
