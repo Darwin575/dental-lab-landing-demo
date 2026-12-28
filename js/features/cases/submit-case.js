@@ -1032,6 +1032,7 @@ function bindEvents() {
 
 function init() {
   renderHeader('#header-slot');
+  renderFooter('#footer-slot');
   cacheElements();
   renderOdontogram();
   restoreDraftFromStorage();
