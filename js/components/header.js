@@ -8,6 +8,7 @@ const THEME_STORAGE_KEY = 'novadent_theme';
 let unsubscribeAuth = null;
 let headerResizeObserver = null;
 let boundResizeSync = null;
+let authCheckSeq = 0;
 
 function getPreferredTheme() {
   try {
@@ -66,7 +67,6 @@ function syncHeaderHeight(target, headerEl) {
   }
 }
 
-
 function bindHeaderHeightSync(target, headerEl) {
   if (headerResizeObserver) {
     headerResizeObserver.disconnect();
@@ -108,7 +108,8 @@ async function loadUserAccess(uid) {
   } catch (err) {
     console.warn('[header] auth-guard import failed, falling back:', err);
   }
-  return { role: 'clinic', clinicStatus: 'approved' };
+  // Never fall back to ./dashboard.html while that page is unbuilt
+  return { role: 'unknown', clinicStatus: 'pending' };
 }
 
 function bindAuthNavState(target) {
@@ -145,6 +146,8 @@ function bindAuthNavState(target) {
   }
 
   unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+    const seq = ++authCheckSeq;
+
     if (!user) {
       setSignedOut();
       return;
@@ -154,11 +157,14 @@ function bindAuthNavState(target) {
     signOutBtn.hidden = !isAccountPage();
 
     const access = await loadUserAccess(user.uid);
+    if (seq !== authCheckSeq) return;
+
     if (access.role === 'admin') {
       authLink.href = './admin.html';
       authLink.textContent = 'Admin';
     } else if (access.clinicStatus === 'approved') {
-      authLink.href = './dashboard.html';
+      // Swap to ./dashboard.html once that file exists in the repo root
+      authLink.href = './submit-case.html';
       authLink.textContent = 'Dashboard';
     } else {
       authLink.href = './pending.html';
