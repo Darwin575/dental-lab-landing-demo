@@ -6,7 +6,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--header-height) + 16px);
+  scroll-padding-top: calc(var(--header-height) + var(--utility-height) + 16px);
 }
 
 body {
@@ -16,69 +16,28 @@ body {
   color: var(--color-text);
   font-size: 1rem;
   line-height: 1.6;
+  overflow-x: clip;
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3,
-p {
-  margin-top: 0;
-}
+h1, h2, h3, h4, p { margin-top: 0; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 3.6rem); letter-spacing: -0.03em; }
+h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -0.02em; }
+h3 { font-size: 1.15rem; }
+p { color: var(--color-muted); }
 
-h1,
-h2,
-h3 {
-  line-height: 1.2;
-}
+a { color: var(--color-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
 
-h1 {
-  font-size: clamp(2rem, 7vw, 3.5rem);
-  letter-spacing: -0.035em;
-}
-
-h2 {
-  font-size: clamp(1.6rem, 5vw, 2.3rem);
-  letter-spacing: -0.025em;
-}
-
-h3 {
-  font-size: 1.1rem;
-}
-
-p {
-  color: var(--color-muted);
-}
-
-a {
-  color: var(--color-accent);
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+img { display: block; max-width: 100%; height: auto; }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -86,28 +45,15 @@ img {
   color: var(--color-text);
 }
 
-[hidden] {
-  display: none !important;
-}
-
-.text-center {
-  text-align: center;
-}
-
-.text-muted {
-  color: var(--color-muted);
-}
+[hidden] { display: none !important; }
+.text-center { text-align: center; }
+.muted, .text-muted { color: var(--color-muted); }
+input[type="range"] { accent-color: var(--color-accent); }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
   }
 }
