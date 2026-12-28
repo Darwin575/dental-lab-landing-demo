@@ -58,20 +58,14 @@ function bindThemeToggle(target) {
 
 function syncHeaderHeight(target, headerEl) {
   if (!headerEl) return;
-
-  const utilityEl = document.querySelector('.utility-strip');
-  const utilityHeight = utilityEl ? Math.ceil(utilityEl.getBoundingClientRect().height) : 0;
-  document.documentElement.style.setProperty('--utility-height', `${utilityHeight}px`);
-
   const height = Math.ceil(headerEl.getBoundingClientRect().height);
   if (height <= 0) return;
-
-  const px = `${height}px`;
-  document.documentElement.style.setProperty('--header-height', px);
+  document.documentElement.style.setProperty('--header-height', `${height}px`);
   if (target) {
     target.style.minHeight = '0px';
   }
 }
+
 
 function bindHeaderHeightSync(target, headerEl) {
   if (headerResizeObserver) {
