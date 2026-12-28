@@ -4,10 +4,12 @@ export function renderFooter(target = '#footer-slot') {
     document.querySelector('footer.site-footer');
   if (!host) return null;
 
-  host.classList.add('site-footer', 'navy-footer');
+  host.classList.add('site-footer');
   host.innerHTML = `
-    <p><strong>Digital Lab Portal</strong> · Clinic &amp; Admin Workspace</p>
-    <a href="#top">Back to top</a>
+    <div class="container footer-inner">
+      <p><strong>Digital Lab Portal</strong> · Clinic &amp; Admin Workspace</p>
+      <a href="#top">Back to top</a>
+    </div>
   `;
   return host;
 }
