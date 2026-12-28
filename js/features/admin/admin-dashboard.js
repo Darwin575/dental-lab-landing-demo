@@ -378,7 +378,33 @@ async function loadAdminQueues() {
     ]);
 
     clinicsData = clinicsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    casesData = casesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    casesData = casesSnap.docs.map((d) => {
+  const raw = d.data() || {};
+  const clinic = raw.clinic || {};
+  const restoration = raw.restoration || {};
+  const attachments = raw.attachments || {};
+  return {
+    id: d.id,
+    trackingCode: raw.trackingCode || d.id,
+    status: raw.status || 'received',
+    submissionType: raw.submissionType || 'guest_intake',
+    clinicName: clinic.name || raw.clinicName || '',
+    dentistName: clinic.dentistName || raw.dentistName || '',
+    prcLicense: clinic.prcLicenseNumber || raw.prcLicense || '',
+    contactEmail: clinic.contactEmail || raw.contactEmail || '',
+    patientRef: restoration.patientRef || raw.patientRef || '',
+    caseType: restoration.caseType || raw.caseType || '',
+    teethFdi: restoration.selectedTeeth?.length
+      ? restoration.selectedTeeth
+      : restoration.toothNumbers || raw.teethFdi || [],
+    shade: restoration.shade || raw.shade || '',
+    notes: restoration.notes || raw.notes || '',
+    filesMeta: Array.isArray(attachments.metadata) ? attachments.metadata : [],
+    externalFileLink: attachments.externalFileLink || '',
+    timeline: Array.isArray(raw.timeline) ? raw.timeline : [],
+  };
+});
+
 
     updateKpis();
     renderActiveQueue();
