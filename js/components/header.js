@@ -58,6 +58,11 @@ function bindThemeToggle(target) {
 
 function syncHeaderHeight(target, headerEl) {
   if (!headerEl) return;
+
+  const utilityEl = document.querySelector('.utility-strip');
+  const utilityHeight = utilityEl ? Math.ceil(utilityEl.getBoundingClientRect().height) : 0;
+  document.documentElement.style.setProperty('--utility-height', `${utilityHeight}px`);
+
   const height = Math.ceil(headerEl.getBoundingClientRect().height);
   if (height <= 0) return;
 
@@ -87,6 +92,8 @@ function bindHeaderHeightSync(target, headerEl) {
   if (typeof ResizeObserver !== 'undefined') {
     headerResizeObserver = new ResizeObserver(runSync);
     headerResizeObserver.observe(headerEl);
+    const utilityEl = document.querySelector('.utility-strip');
+    if (utilityEl) headerResizeObserver.observe(utilityEl);
   }
 
   boundResizeSync = runSync;
