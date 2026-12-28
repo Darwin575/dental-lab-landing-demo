@@ -1,12 +1,12 @@
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import {
   doc,
-  getDoc
+  getDoc,
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 import { auth, db } from '../../firebase/auth-service.js';
 
 function buildLoginRedirectUrl() {
-  const fileName = window.location.pathname.split('/').pop() || 'dashboard.html';
+  const fileName = window.location.pathname.split('/').pop() || 'index.html';
   const currentTarget = `./${fileName}${window.location.search}`;
   const encodedNext = encodeURIComponent(currentTarget);
   return `./login.html?next=${encodedNext}`;
@@ -37,7 +37,8 @@ export async function getUserAccess(uid) {
 
   const clinicSnap = await getDoc(doc(db, 'clinics', uid));
   const clinicStatus = clinicSnap.exists() ? clinicSnap.data()?.status : 'pending';
-  const targetPage = clinicStatus === 'approved' ? './dashboard.html' : './pending.html';
+  // Point approved clinics to ./submit-case.html until ./dashboard.html is published
+  const targetPage = clinicStatus === 'approved' ? './submit-case.html' : './pending.html';
 
   return { role: 'clinic', clinicStatus, targetPage };
 }
