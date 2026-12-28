@@ -1,6 +1,6 @@
 .utility-strip {
   position: relative;
-  z-index: 101;
+  z-index: 1;
   min-height: 36px;
   background: var(--navy);
   color: #cbd5e1;
@@ -9,6 +9,7 @@
   display: flex;
   align-items: center;
 }
+
 
 
 .utility-inner {
