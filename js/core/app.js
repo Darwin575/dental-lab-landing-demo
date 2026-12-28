@@ -2,8 +2,6 @@
 import { renderHeader } from '../components/header.js';
 import { renderFooter } from '../components/footer.js';
 
-const THEME_KEY = 'portal-theme';
-
 const PRODUCTS = [
   { id: 'fixed', no: '01', title: 'Fixed Prosthetics', blurb: 'Crowns, bridges, veneers, and inlays/onlays.', items: ['Zirconia crowns', 'Layered ceramic', 'Bridges', 'Veneers'] },
   { id: 'implants', no: '02', title: 'Implants', blurb: 'Custom abutments and screw-retained restorations.', items: ['Custom abutments', 'Screw-retained', 'Implant bridges'] },
@@ -26,48 +24,6 @@ const esc = (v) =>
     '"': '&quot;',
     "'": '&#39;',
   }[c]));
-
-function resolveTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-  } catch {
-    // Ignore storage restrictions on static/private contexts
-  }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function syncThemeButton(theme) {
-  const btn = document.getElementById('theme-toggle');
-  if (!btn) return;
-  const isDark = theme === 'dark';
-  btn.textContent = isDark ? '☀' : '☾';
-  btn.setAttribute('aria-pressed', String(isDark));
-  btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-}
-
-function applyTheme(theme, persist = false) {
-  const next = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = next;
-  syncThemeButton(next);
-  if (persist) {
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // Ignore storage write failures
-    }
-  }
-}
-
-function initTheme() {
-  applyTheme(resolveTheme(), false);
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#theme-toggle')) return;
-    const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    applyTheme(current === 'dark' ? 'light' : 'dark', true);
-  });
-}
 
 function mountLandingSections() {
   const grid = document.getElementById('products-grid');
@@ -186,7 +142,6 @@ function mountLandingSections() {
 export function initApp() {
   renderHeader();
   renderFooter();
-  initTheme();
   mountLandingSections();
 }
 
