@@ -6,6 +6,7 @@ import {
   getDoc,
   getFirestore,
   serverTimestamp,
+  setDoc,
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 import { renderHeader } from '../../components/header.js';
 import { auth } from '../../firebase/auth-service.js';
