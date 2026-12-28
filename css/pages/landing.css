@@ -1,7 +1,6 @@
 /* Utility strip */
 .utility-strip {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 101;
   min-height: var(--utility-height);
   background: var(--navy);
