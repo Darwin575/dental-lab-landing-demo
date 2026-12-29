@@ -28,32 +28,65 @@ export function isVerifiedClinicAccess(user, access) {
   return Boolean(user) && (access.role === 'admin' || access.clinicStatus === 'approved');
 }
 
+async function safeGetDoc(ref) {
+  try {
+    const snap = await getDoc(ref);
+    return snap.exists() ? snap.data() : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function resolveUserAccess(user) {
   if (!user) return createGuestAccess();
 
-  try {
-    const [userSnap, clinicSnap] = await Promise.all([
-      getDoc(doc(db, 'users', user.uid)),
-      getDoc(doc(db, 'clinics', user.uid)),
-    ]);
+  const email = (user.email || '').trim().toLowerCase();
+  const [profile, clinic, approved] = await Promise.all([
+    safeGetDoc(doc(db, 'users', user.uid)),
+    safeGetDoc(doc(db, 'clinics', user.uid)),
+    email ? safeGetDoc(doc(db, 'approved_emails', email)) : Promise.resolve({}),
+  ]);
 
-    const profile = userSnap.exists() ? userSnap.data() : {};
-    const clinic = clinicSnap.exists() ? clinicSnap.data() : {};
+  const approvedStatus = String(approved.status || '').toLowerCase();
+  const role = profile.role || (approvedStatus === 'admin' ? 'admin' : 'clinic');
+  const clinicStatus =
+    clinic.status ||
+    profile.clinicStatus ||
+    (approvedStatus === 'approved' ? 'approved' : 'pending');
 
-    return {
-      role: profile.role || 'clinic',
-      clinicStatus: clinic.status || profile.clinicStatus || 'pending',
-      clinicId: clinicSnap.exists() ? user.uid : profile.clinicId || user.uid,
-      clinicName: clinic.clinicName || clinic.name || profile.clinicName || '',
-      dentistName: clinic.dentistName || profile.dentistName || user.displayName || '',
-      prcLicense: clinic.prcLicenseNumber || clinic.prcLicense || profile.prcLicenseNumber || '',
-      contactEmail: clinic.email || clinic.contactEmail || profile.contactEmail || user.email || '',
-      contactPhone: clinic.contactPhone || profile.contactPhone || '',
-      region: clinic.region || profile.region || '',
-    };
-  } catch {
-    return { ...createGuestAccess(), role: 'clinic', clinicStatus: 'pending' };
-  }
+  return {
+    role,
+    clinicStatus,
+    clinicId: profile.clinicId || user.uid,
+    clinicName:
+      clinic.clinicName ||
+      clinic.name ||
+      approved.clinicName ||
+      approved.practiceName ||
+      profile.clinicName ||
+      '',
+    dentistName:
+      clinic.dentistName ||
+      approved.dentistName ||
+      profile.dentistName ||
+      user.displayName ||
+      '',
+    prcLicense:
+      clinic.prcLicenseNumber ||
+      clinic.prcLicense ||
+      approved.prcLicense ||
+      profile.prcLicenseNumber ||
+      '',
+    contactEmail:
+      clinic.email ||
+      clinic.contactEmail ||
+      approved.email ||
+      profile.contactEmail ||
+      user.email ||
+      '',
+    contactPhone: clinic.contactPhone || approved.contactPhone || profile.contactPhone || '',
+    region: clinic.region || approved.region || profile.region || '',
+  };
 }
 
 export function validateCaseStep(stepNumber, data, hasStep3File) {
