@@ -309,7 +309,7 @@ async function handleSubmit(event) {
        <a href="./track-case.html?code=${encodeURIComponent(result.trackingCode)}">Track this case</a>`,
       'success'
     );
-    } catch (err) {
+  } catch (err) {
     const isGuest = !isVerifiedClinicAccess(state.user, state.access);
     if (isGuest && err?.code === 'permission-denied') {
       setResultMessage(
@@ -327,6 +327,7 @@ async function handleSubmit(event) {
     }
     syncStepReadiness();
   }
+}
 
 
 function bindEvents() {
