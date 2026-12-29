@@ -4,20 +4,36 @@
   gap: 0.75rem;
 }
 
-.auth-google {
+.auth-card .btn.auth-google {
   width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.625rem;
   min-height: 2.75rem;
-  background: var(--surface, var(--bg-elevated, #ffffff));
-  color: var(--text, var(--fg, #111827));
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-sm, 0.5rem);
+  font-weight: 600;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text, #111827);
+  border: 1px solid var(--color-border, rgba(148, 163, 184, 0.45));
+  -webkit-text-fill-color: currentColor;
 }
 
-.auth-google:hover:not(:disabled) {
-  border-color: var(--accent, var(--primary, #2563eb));
+:root[data-theme="dark"] .auth-card .btn.auth-google,
+:root.theme-dark .auth-card .btn.auth-google,
+:root.dark .auth-card .btn.auth-google,
+[data-theme="dark"] .auth-card .btn.auth-google,
+.theme-dark .auth-card .btn.auth-google,
+.dark .auth-card .btn.auth-google {
+  background: var(--color-surface-elevated, #1e293b);
+  color: var(--color-text, #f8fafc);
+  border-color: var(--color-border, rgba(148, 163, 184, 0.35));
+  -webkit-text-fill-color: currentColor;
+}
+
+.auth-card .btn.auth-google:hover:not(:disabled) {
+  border-color: var(--color-accent, #14b8a6);
 }
 
 .auth-divider {
@@ -25,7 +41,7 @@
   align-items: center;
   gap: 0.75rem;
   margin: 1.25rem 0;
-  color: var(--text-muted, var(--muted, #64748b));
+  color: var(--color-muted, #64748b);
   font-size: 0.875rem;
 }
 
@@ -34,7 +50,7 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--border, rgba(148, 163, 184, 0.25));
+  background: var(--color-border, rgba(148, 163, 184, 0.25));
 }
 
 .auth-section {
