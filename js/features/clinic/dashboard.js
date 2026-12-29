@@ -6,6 +6,7 @@ import {
   query,
   where,
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { auth } from '../../firebase/auth-service.js';
 import { db } from '../../firebase/firebase-config.js';
 import { renderHeader } from '../../components/header.js';
 import { renderFooter } from '../../components/footer.js';
@@ -118,35 +119,77 @@ async function guardClinicAccess() {
     const session = await mod.requireRole('clinic-approved');
     if (session?.user) return session.user;
   }
-  if (typeof mod.getUserAccess === 'function' && auth.currentUser) {
-    const access = await mod.getUserAccess(auth.currentUser.uid);
+  const currentUser = auth.currentUser;
+  if (typeof mod.getUserAccess === 'function' && currentUser) {
+    const access = await mod.getUserAccess(currentUser.uid, currentUser.email);
     if (access.role === 'admin') {
       window.location.replace('./admin.html');
       return null;
     }
     if (access.clinicStatus === 'approved') {
-      return auth.currentUser;
+      return currentUser;
     }
   }
   window.location.replace('./login.html');
   return null;
 }
 
+async function safeGetDoc(ref) {
+  try {
+    const snap = await getDoc(ref);
+    return snap.exists() ? snap.data() : {};
+  } catch {
+    return {};
+  }
+}
+
+async function loadClinicCases(user) {
+  const casesCol = collection(db, 'cases');
+  const email = (user.email || '').trim().toLowerCase();
+  const candidates = [
+    query(casesCol, where('submittedByUid', '==', user.uid)),
+    query(casesCol, where('ownerUid', '==', user.uid)),
+  ];
+
+  if (email) {
+    candidates.push(query(casesCol, where('clinic.email', '==', email)));
+    candidates.push(query(casesCol, where('clinicEmail', '==', email)));
+  }
+
+  const docsById = new Map();
+  let hadPermissionError = false;
+
+  for (const q of candidates) {
+    try {
+      const snap = await getDocs(q);
+      for (const d of snap.docs) {
+        docsById.set(d.id, d);
+      }
+    } catch (err) {
+      if (err?.code === 'permission-denied') {
+        hadPermissionError = true;
+      }
+    }
+  }
+
+  return { docs: Array.from(docsById.values()), hadPermissionError };
+}
+
 async function initDashboard() {
   const user = await guardClinicAccess();
   if (!user) return;
 
-  const [userSnap, clinicSnap] = await Promise.all([
-    getDoc(doc(db, 'users', user.uid)),
-    getDoc(doc(db, 'clinics', user.uid)),
+  const email = (user.email || '').trim().toLowerCase();
+  const [u, c, a] = await Promise.all([
+    safeGetDoc(doc(db, 'users', user.uid)),
+    safeGetDoc(doc(db, 'clinics', user.uid)),
+    email ? safeGetDoc(doc(db, 'approved_emails', email)) : Promise.resolve({}),
   ]);
 
-  const u = userSnap.exists() ? userSnap.data() : {};
-  const c = clinicSnap.exists() ? clinicSnap.data() : {};
-
-  const clinicName = c.clinicName || c.name || u.clinicName || 'Approved Clinic';
-  const dentist = c.dentistName || u.dentistName || user.email || '';
-  const prc = c.prcLicenseNumber || c.prcLicense || '';
+  const clinicName =
+    c.clinicName || c.name || a.clinicName || a.practiceName || u.clinicName || 'Approved Clinic';
+  const dentist = c.dentistName || a.dentistName || u.dentistName || user.email || '';
+  const prc = c.prcLicenseNumber || c.prcLicense || a.prcLicense || '';
 
   if (els.clinicName) els.clinicName.textContent = clinicName;
   if (els.clinicMeta) {
@@ -155,14 +198,13 @@ async function initDashboard() {
 
   if (els.submitBtn) els.submitBtn.href = './submit-case.html';
 
-  try {
-    const q = query(collection(db, 'cases'), where('submittedByUid', '==', user.uid));
-    const snap = await getDocs(q);
-    renderCases(snap.docs);
-  } catch {
+  const { docs, hadPermissionError } = await loadClinicCases(user);
+  if (docs.length || !hadPermissionError) {
+    renderCases(docs);
+  } else {
     if (els.casesCount) els.casesCount.textContent = '';
     els.casesList.innerHTML =
-      '<p class="muted">My Cases query is waiting on the final Firestore rules update. Submit a case or track directly with your reference ID.</p>';
+      '<p class="muted">My Cases query is waiting on Firestore rules for clinic case reads. Submit a case or track directly with your reference ID.</p>';
   }
 }
 
