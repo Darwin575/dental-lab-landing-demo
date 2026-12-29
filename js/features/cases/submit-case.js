@@ -106,6 +106,11 @@ function setResultMessage(html, tone = 'neutral') {
   if (tone === 'error') els.formResult.classList.add('is-error');
 }
 
+function syncAuthHint() {
+  if (!els.signinHint) return;
+  els.signinHint.hidden = Boolean(state.user);
+}
+
 function collectFormData() {
   const rxChecklist = Array.from(document.querySelectorAll('input[name="rx_specs"]:checked')).map(
     (input) => input.value
@@ -305,12 +310,12 @@ async function handleSubmit(event) {
 
     setResultMessage(
       `<strong>Case submitted (${escapeHtml(result.submissionType)}).</strong>
-       Tracking Code: <code>${escapeHtml(result.trackingCode)}</code>
-       · Reference: <code>${escapeHtml(result.id)}</code>.
-       <a href="./track-case.html?code=${encodeURIComponent(result.trackingCode)}">Track this case</a>`,
+       Reference ID: <code>${escapeHtml(result.id)}</code>
+       · Tracking Code: <code>${escapeHtml(result.trackingCode)}</code>.
+       <a href="./track-case.html?id=${encodeURIComponent(result.id)}">Track this case</a>`,
       'success'
     );
-    } catch (err) {
+  } catch (err) {
     const isGuest = !isVerifiedClinicAccess(state.user, state.access);
     if (isGuest && err?.code === 'permission-denied') {
       setResultMessage(
@@ -327,9 +332,7 @@ async function handleSubmit(event) {
     }
     syncStepReadiness();
   }
-
 }
-
 
 function bindEvents() {
   document.addEventListener('click', (event) => {
@@ -421,18 +424,19 @@ function init() {
 
   bindEvents();
   goToStep(state.currentStep, { validateCurrent: false, save: false });
-  function syncAuthHint() {
-  if (!els.signinHint) return;
-  els.signinHint.hidden = Boolean(state.user);
-}
-
+  syncAuthHint();
 
   onAuthStateChanged(auth, async (user) => {
     state.user = user;
     state.access = await resolveUserAccess(user);
+    const verified = isVerifiedClinicAccess(state.user, state.access);
     syncAuthHint();
 
-    if (isVerifiedClinicAccess(state.user, state.access)) {
+    if (els.fields.contactEmail) {
+      els.fields.contactEmail.readOnly = verified;
+    }
+
+    if (verified) {
       const autofill = {
         clinicName: state.access.clinicName,
         dentistName: state.access.dentistName,
