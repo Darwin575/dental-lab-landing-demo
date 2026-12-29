@@ -14,6 +14,8 @@
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-sm);
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* Stepper tabs + timeline state */
@@ -384,7 +386,7 @@ html.dark .review-odontogram {
 }
 
 .selection-summary {
-  font-family: var(--font-mono, 'Courier Prime', monospace);
+  font-family: var(--font-mono, 'Courier Prime', 'Courier New', monospace);
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--odo-primary);
@@ -461,6 +463,46 @@ html.dark .review-odontogram {
   border-top: 1px solid var(--color-border);
   font-size: 0.9rem;
   color: var(--color-text);
+}
+
+/* Mobile overflow & wrapping guards */
+.wizard-step,
+.file-preview-list,
+#review-summary,
+#review-summary dl,
+#review-summary div,
+#review-summary dt,
+#review-summary dd,
+#form-result {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wizard-step {
+  overflow-x: clip;
+}
+
+.case-form-card input[type="file"] {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#review-summary dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+#review-summary dt {
+  flex: 0 0 auto;
+}
+
+#review-summary dd {
+  flex: 1 1 12rem;
+  margin: 0;
 }
 
 @media (max-width: 520px) {
