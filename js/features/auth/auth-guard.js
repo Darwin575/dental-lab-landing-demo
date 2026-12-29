@@ -29,22 +29,51 @@ export function requireAuth() {
   });
 }
 
-export async function getUserAccess(uid) {
-  const userSnap = await getDoc(doc(db, 'users', uid));
-  const role = userSnap.exists() ? userSnap.data()?.role : null;
+export async function getUserAccess(uid, email = auth.currentUser?.email) {
+  let role = null;
+  try {
+    const userSnap = await getDoc(doc(db, 'users', uid));
+    role = userSnap.exists() ? userSnap.data()?.role : null;
+  } catch (err) {
+    console.warn('[auth-guard] users lookup skipped:', err?.code || err);
+  }
 
   if (role === 'admin') {
     return { role: 'admin', clinicStatus: null, targetPage: './admin.html' };
   }
 
-  const clinicSnap = await getDoc(doc(db, 'clinics', uid));
-  const clinicStatus = clinicSnap.exists() ? clinicSnap.data()?.status : 'pending';
+  let clinicStatus = 'pending';
+
+  try {
+    const clinicSnap = await getDoc(doc(db, 'clinics', uid));
+    if (clinicSnap.exists()) {
+      clinicStatus = clinicSnap.data()?.status || 'pending';
+    }
+  } catch (err) {
+    console.warn('[auth-guard] clinics/{uid} lookup skipped:', err?.code || err);
+  }
+
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  if (clinicStatus !== 'approved' && normalizedEmail) {
+    try {
+      const approvedSnap = await getDoc(doc(db, 'approved_emails', normalizedEmail));
+      if (approvedSnap.exists()) {
+        const approvedStatus = String(approvedSnap.data()?.status || '').toLowerCase();
+        if (approvedStatus === 'approved') {
+          clinicStatus = 'approved';
+        }
+      }
+    } catch (err) {
+      console.warn('[auth-guard] approved_emails lookup skipped:', err?.code || err);
+    }
+  }
+
   // Point approved clinics to ./submit-case.html until ./dashboard.html is published.
-  // Unapproved accounts are gated before magic-link login, so fall back to ./login.html.
   const targetPage = clinicStatus === 'approved' ? './submit-case.html' : './login.html';
 
   return { role: 'clinic', clinicStatus, targetPage };
 }
+
 
 export async function requireRole(expectedRole) {
   const user = await requireAuth();
