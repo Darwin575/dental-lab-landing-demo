@@ -2,6 +2,12 @@ import {
   doc,
   getDoc,
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { db } from '../../firebase/firebase-config.js';
 import { renderHeader } from '../../components/header.js';
 import { renderFooter } from '../../components/footer.js';
@@ -16,10 +22,15 @@ import {
 renderHeader('#header-slot');
 renderFooter('#footer-slot');
 
+const auth = getAuth();
+const googleProvider = new GoogleAuthProvider();
+
 const form = document.querySelector('#login-form');
 const emailInput = document.querySelector('#login-email');
 const submitBtn = document.querySelector('#login-submit');
+const googleBtn = document.querySelector('#google-login-btn');
 const defaultSubmitLabel = submitBtn?.textContent?.trim() || 'Send Sign-In Link';
+const defaultGoogleLabel = googleBtn?.textContent?.trim() || 'Continue with Google';
 let countdownTimer = null;
 
 function setStatus(message, stateClass = '') {
@@ -27,6 +38,11 @@ function setStatus(message, stateClass = '') {
   if (!el) return;
   el.textContent = message;
   el.className = stateClass ? `auth-result ${stateClass}` : 'auth-result';
+}
+
+function setBusy(isBusy) {
+  if (submitBtn && !countdownTimer) submitBtn.disabled = isBusy;
+  if (googleBtn) googleBtn.disabled = isBusy;
 }
 
 function clearCooldown() {
@@ -73,6 +89,76 @@ function resolveDestination(access) {
   return './login.html';
 }
 
+async function checkApprovedEmail(email) {
+  const accessSnap = await getDoc(doc(db, 'approved_emails', email));
+
+  if (!accessSnap.exists()) {
+    return {
+      allowed: false,
+      message:
+        'No clinic record found for that email yet. Submit a guest case first to request access.',
+    };
+  }
+
+  const data = accessSnap.data() || {};
+  const role = String(data.role || '').toLowerCase();
+  const status = String(data.status || 'pending').toLowerCase();
+
+  if (role === 'admin' || status === 'admin' || status === 'approved') {
+    return { allowed: true, data };
+  }
+
+  if (status === 'pending') {
+    return {
+      allowed: false,
+      message:
+        'Your email is in our system and pending admin approval. You can still submit a guest case and track it using your Reference ID.',
+    };
+  }
+
+  if (status === 'rejected') {
+    return {
+      allowed: false,
+      message:
+        'This clinic email was not approved. Please contact the lab administrator.',
+    };
+  }
+
+  return {
+    allowed: false,
+    message: 'Account status is not eligible for sign-in.',
+  };
+}
+
+async function finishSignedInUser(user) {
+  const email = (user?.email || '').trim().toLowerCase();
+  if (!email) {
+    await signOut(auth);
+    setStatus('No email address was returned by your Google account.', 'is-error');
+    return;
+  }
+
+  const approval = await checkApprovedEmail(email);
+  if (!approval.allowed) {
+    await signOut(auth);
+    setStatus(approval.message, 'is-error');
+    return;
+  }
+
+  const access = await getUserAccess(user.uid);
+  const resolvedAccess = {
+    ...access,
+    role: access?.role || approval.data?.role,
+    clinicStatus:
+      access?.clinicStatus ||
+      (approval.data?.status === 'approved' ? 'approved' : access?.clinicStatus),
+  };
+
+  const destination = resolveDestination(resolvedAccess);
+  setStatus(`Signed in as ${email}. Redirecting...`, 'is-success');
+  window.location.replace(destination);
+}
+
 // Recover and strip any leaked ?email= query param from an earlier native reload.
 (() => {
   const params = new URLSearchParams(window.location.search);
@@ -88,6 +174,24 @@ function resolveDestination(access) {
   }
 })();
 
+googleBtn?.addEventListener('click', async () => {
+  setBusy(true);
+  if (googleBtn) googleBtn.textContent = 'Signing in...';
+  setStatus('Opening Google sign-in...');
+
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    await finishSignedInUser(result.user);
+  } catch (error) {
+    console.error('[login] Google sign-in failed:', error);
+    const code = error?.code ? `${error.code}: ` : '';
+    setStatus(`${code}${error?.message || 'Google sign-in failed.'}`, 'is-error');
+  } finally {
+    if (googleBtn) googleBtn.textContent = defaultGoogleLabel;
+    setBusy(false);
+  }
+});
+
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -98,43 +202,14 @@ form?.addEventListener('submit', async (event) => {
     return;
   }
 
-  if (submitBtn) submitBtn.disabled = true;
+  setBusy(true);
   setStatus('Checking approval status...');
 
   try {
-    const accessSnap = await getDoc(doc(db, 'approved_emails', email));
-
-    if (!accessSnap.exists()) {
+    const approval = await checkApprovedEmail(email);
+    if (!approval.allowed) {
       clearCooldown();
-      setStatus(
-        'No clinic record found for that email yet. Submit a guest case first to request access.',
-        'is-error'
-      );
-      return;
-    }
-
-    const status = String(accessSnap.data()?.status || 'pending').toLowerCase();
-    if (status === 'pending') {
-      clearCooldown();
-      setStatus(
-        'Your email is in our system and pending admin approval. You can still submit a guest case and track it using your Reference ID.',
-        'is-error'
-      );
-      return;
-    }
-
-    if (status === 'rejected') {
-      clearCooldown();
-      setStatus(
-        'This clinic email was not approved. Please contact the lab administrator.',
-        'is-error'
-      );
-      return;
-    }
-
-    if (status !== 'approved' && status !== 'admin') {
-      clearCooldown();
-      setStatus('Account status is not eligible for sign-in links.', 'is-error');
+      setStatus(approval.message, 'is-error');
       return;
     }
 
@@ -150,6 +225,8 @@ form?.addEventListener('submit', async (event) => {
     console.error('[login] requestMagicLink failed:', error);
     const code = error?.code ? `${error.code}: ` : '';
     setStatus(`${code}${error?.message || 'Could not send sign-in link.'}`, 'is-error');
+  } finally {
+    setBusy(false);
   }
 });
 
@@ -175,12 +252,9 @@ async function handleIncomingLink() {
   }
 
   try {
-    const access = await getUserAccess(user.uid);
-    const destination = resolveDestination(access);
-    setStatus(`Signed in as ${user?.email ?? 'account'}. Redirecting...`, 'is-success');
-    window.location.replace(destination);
+    await finishSignedInUser(user);
   } catch (error) {
-    console.error('[login] getUserAccess failed after sign-in:', error);
+    console.error('[login] finishSignedInUser failed after sign-in:', error);
     setStatus(
       `Signed in as ${user?.email ?? 'account'}, but profile lookup failed: ${error?.message || 'Missing or insufficient permissions.'}`,
       'is-error'
