@@ -1,4 +1,4 @@
-import { doc, getDoc, } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import { db } from '../../firebase/firebase-config.js';
 import { auth } from '../../firebase/auth-service.js';
@@ -36,6 +36,23 @@ function setFeedback(message, isError = false) {
   feedback.innerHTML = `<p class="${cls}">${escapeHtml(message)}</p>`;
 }
 
+function normalizeRefInput(rawRef = '') {
+  const ref = String(rawRef || '').trim();
+  if (!ref) {
+    return { ok: false, message: 'Enter a Case Reference ID from your submission receipt.' };
+  }
+
+  if (/^ND-[A-Z0-9]{4,8}$/i.test(ref)) {
+    return {
+      ok: false,
+      message:
+        'This demo tracks by Case Reference ID (the Firestore document ID on your receipt), not the short ND- code.',
+    };
+  }
+
+  return { ok: true, id: ref };
+}
+
 function renderCase(id, data) {
   setFeedback('');
   if (view) view.hidden = false;
@@ -50,13 +67,18 @@ function renderCase(id, data) {
   const pillEl = document.querySelector('#track-status-pill');
   const etaEl = document.querySelector('#track-eta-title');
 
-  if (clinicEl) clinicEl.textContent = clinic.name || 'Clinic Intake';
-  if (typeEl) typeEl.textContent = restoration.caseType || 'Dental Case';
+  if (clinicEl) {
+    clinicEl.textContent = clinic.clinicName || clinic.name || 'Clinic Intake';
+  }
+  if (typeEl) {
+    typeEl.textContent = restoration.caseType || 'Dental Case';
+  }
   if (metaEl) {
+    const patientRef = restoration.patientRef || data.patientRef || '';
     const parts = [
-      data.trackingCode || id,
       `Ref: ${id}`,
-      restoration.patientRef ? `Patient: ${restoration.patientRef}` : '',
+      data.trackingCode ? `Code: ${data.trackingCode}` : '',
+      patientRef ? `Patient: ${patientRef}` : '',
     ].filter(Boolean);
     metaEl.textContent = parts.join(' · ');
   }
@@ -74,14 +96,18 @@ function renderCase(id, data) {
 }
 
 async function lookupCase(rawRef) {
-  const ref = String(rawRef || '').trim();
-  if (!ref) return;
+  const check = normalizeRefInput(rawRef);
+  if (!check.ok) {
+    if (view) view.hidden = true;
+    setFeedback(check.message, true);
+    return;
+  }
 
   if (view) view.hidden = true;
   setFeedback('Looking up case…');
 
   try {
-    const snap = await getDoc(doc(db, 'cases', ref));
+    const snap = await getDoc(doc(db, 'cases', check.id));
     if (!snap.exists()) {
       setFeedback(
         'No case found for that Reference ID. Check the ID from your submission receipt.',
@@ -117,15 +143,20 @@ onAuthStateChanged(auth, async (user) => {
 form?.addEventListener('submit', (event) => {
   event.preventDefault();
   const ref = input?.value.trim() || '';
-  if (!ref) return;
+  if (!ref) {
+    setFeedback('Enter a Case Reference ID from your submission receipt.', true);
+    return;
+  }
 
   const url = new URL(window.location.href);
-  url.searchParams.set('ref', ref);
+  url.searchParams.set('id', ref);
+  url.searchParams.delete('ref');
   window.history.replaceState({}, '', url);
   lookupCase(ref);
 });
 
-const initialRef = new URLSearchParams(window.location.search).get('ref') || '';
+const params = new URLSearchParams(window.location.search);
+const initialRef = params.get('id') || params.get('ref') || '';
 if (initialRef) {
   if (input) input.value = initialRef;
   lookupCase(initialRef);
