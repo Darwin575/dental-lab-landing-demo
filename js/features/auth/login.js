@@ -145,7 +145,13 @@ async function finishSignedInUser(user) {
     return;
   }
 
-  const access = await getUserAccess(user.uid);
+  let access = null;
+  try {
+    access = await getUserAccess(user.uid, email);
+  } catch (err) {
+    console.warn('[login] getUserAccess fallback:', err);
+  }
+
   const resolvedAccess = {
     ...access,
     role: access?.role || approval.data?.role,
