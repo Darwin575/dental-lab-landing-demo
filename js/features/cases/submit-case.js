@@ -309,14 +309,25 @@ async function handleSubmit(event) {
        <a href="./track-case.html?code=${encodeURIComponent(result.trackingCode)}">Track this case</a>`,
       'success'
     );
-  } catch (err) {
-    setResultMessage(
-      `<strong>Submission failed:</strong> ${escapeHtml(err?.message || 'Unable to save case.')}`,
-      'error'
-    );
+    } catch (err) {
+    const isGuest = !isVerifiedClinicAccess(state.user, state.access);
+    if (isGuest && err?.code === 'permission-denied') {
+      setResultMessage(
+        `<strong>This email is already registered or approved.</strong>
+         To keep your clinic account protected, please
+         <a href="./login.html">sign in first</a> and submit your case from your account.
+         You can still track existing cases on <a href="./track-case.html">Track Case</a>.`,
+        'error'
+      );
+    } else {
+      setResultMessage(
+        `<strong>Submission failed:</strong> ${escapeHtml(err?.message || 'Unable to save case.')}`,
+        'error'
+      );
+    }
     syncStepReadiness();
   }
-}
+
 
 function bindEvents() {
   document.addEventListener('click', (event) => {
