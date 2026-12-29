@@ -74,6 +74,15 @@ function escapeHtml(value = '') {
     .replaceAll("'", '&#39;');
 }
 
+function normalizeEmail(value = '') {
+  return String(value || '').trim().toLowerCase();
+}
+
+function normalizeStatus(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  return normalized || 'pending';
+}
+
 function setFeedback(message = '', isError = false) {
   if (!els.feedback) return;
   els.feedback.textContent = message;
@@ -110,9 +119,18 @@ function hasMissingFiles(item) {
   return item.filesMeta.length === 0 && !item.externalFileLink;
 }
 
+function matchesClinicFilter(status, filterValue) {
+  const normalizedStatus = normalizeStatus(status);
+  if (filterValue === 'all') return true;
+  if (filterValue === 'approved') return normalizedStatus === 'approved';
+  if (filterValue === 'rejected') return normalizedStatus === 'rejected';
+  return normalizedStatus !== 'approved';
+}
 
 function updateKpis() {
-  const pendingCount = clinicsData.filter((c) => (c.status || 'pending') === 'pending').length;
+  const pendingCount = clinicsData.filter(
+    (c) => normalizeStatus(c.status) !== 'approved'
+  ).length;
   const activeCount = casesData.filter((c) => (c.status || 'received') !== 'delivered').length;
   const guestCount = casesData.filter((c) => c.submissionType === 'guest_intake').length;
   const missingFilesCount = casesData.filter(hasMissingFiles).length;
@@ -189,10 +207,9 @@ function renderClinicsQueue() {
   const statusFilter = els.filterClinicStatus?.value || 'pending';
 
   const filtered = clinicsData.filter((item) => {
-    const status = item.status || 'pending';
-    const statusOk = statusFilter === 'all' || status === statusFilter;
+    const statusOk = matchesClinicFilter(item.status, statusFilter);
     const searchOk = matchesSearch(
-      [item.clinicName, item.dentistName, item.email, item.prcLicense, item.id],
+      [item.clinicName, item.dentistName, item.email, item.prcLicense, item.status, item.id],
       term
     );
     return statusOk && searchOk;
@@ -205,7 +222,8 @@ function renderClinicsQueue() {
 
   els.clinicsList.innerHTML = '';
   for (const item of filtered) {
-    const status = item.status || 'pending';
+    const status = normalizeStatus(item.status);
+    const isApproved = status === 'approved';
     const card = document.createElement('article');
     card.className = 'admin-queue-item';
     card.innerHTML = `
@@ -214,12 +232,17 @@ function renderClinicsQueue() {
         <span class="badge">${escapeHtml(status)}</span>
         <div class="muted">
           ${escapeHtml(item.email || 'No email')}
+          ${item.dentistName ? ` · Dr. ${escapeHtml(item.dentistName)}` : ''}
           ${item.prcLicense ? ` · PRC: ${escapeHtml(item.prcLicense)}` : ''}
         </div>
       </div>
       <div class="queue-item-actions">
-        <button type="button" class="btn btn-small" data-action="approve">Approve</button>
-        <button type="button" class="btn btn-small btn-secondary" data-action="reject">Reject</button>
+        <button type="button" class="btn btn-small" data-action="approve" ${isApproved ? 'disabled' : ''}>
+          ${isApproved ? 'Approved' : 'Approve'}
+        </button>
+        <button type="button" class="btn btn-small btn-secondary" data-action="reject">
+          Reject
+        </button>
       </div>
     `;
 
@@ -243,43 +266,53 @@ function renderActiveQueue() {
 
 async function setClinicStatus(clinic, nextStatus) {
   try {
-    setFeedback(`Updating ${clinic.clinicName || clinic.email || clinic.id} to ${nextStatus}...`);
-    const emailKey = (clinic.email || clinic.contactEmail || '').trim().toLowerCase();
-if (emailKey) {
-  await setDoc(
-    doc(db, 'approved_emails', emailKey),
-    {
-      status: nextStatus, // 'approved' or 'rejected'
-      clinicId: clinic.id,
-      reviewedBy: activeAdminUid,
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
-}
+    const emailKey = normalizeEmail(clinic.email || clinic.contactEmail || clinic.id);
+    setFeedback(`Updating ${clinic.clinicName || emailKey || clinic.id} to ${nextStatus}...`);
 
-
-    if (nextStatus === 'approved') {
+    if (emailKey) {
       await setDoc(
-        doc(db, 'users', clinic.id),
+        doc(db, 'approved_emails', emailKey),
         {
-          role: 'clinic',
-          ...(clinic.email ? { email: clinic.email } : {}),
+          email: emailKey,
+          status: nextStatus,
+          ...(clinic.clinicId ? { clinicId: clinic.clinicId } : {}),
+          ...(clinic.clinicName && clinic.clinicName !== '—' ? { clinicName: clinic.clinicName } : {}),
+          ...(clinic.dentistName && clinic.dentistName !== '—' ? { dentistName: clinic.dentistName } : {}),
+          ...(clinic.prcLicense && clinic.prcLicense !== '—' ? { prcLicense: clinic.prcLicense } : {}),
+          ...(clinic.region && clinic.region !== '—' ? { region: clinic.region } : {}),
+          reviewedBy: activeAdminUid,
           updatedAt: serverTimestamp(),
+          ...(nextStatus === 'approved' ? { approvedAt: serverTimestamp() } : {}),
+          ...(nextStatus === 'rejected' ? { rejectedAt: serverTimestamp() } : {}),
         },
         { merge: true }
       );
     }
 
-    await setDoc(
-      doc(db, 'clinics', clinic.id),
-      {
-        status: nextStatus,
-        reviewedBy: activeAdminUid,
-        reviewedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    if (clinic.clinicId) {
+      await setDoc(
+        doc(db, 'clinics', clinic.clinicId),
+        {
+          status: nextStatus,
+          reviewedBy: activeAdminUid,
+          reviewedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    if (clinic.userId) {
+      await setDoc(
+        doc(db, 'users', clinic.userId),
+        {
+          role: 'clinic',
+          clinicStatus: nextStatus,
+          ...(emailKey ? { email: emailKey } : {}),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
 
     setFeedback(`Clinic marked as ${nextStatus}.`);
     await loadAdminQueues();
@@ -289,34 +322,88 @@ if (emailKey) {
   }
 }
 
-function openInspector(caseId) {
-  const item = casesData.find((c) => c.id === caseId);
-  if (!item || !els.inspector) return;
+function normalizeCaseForInspect(item = {}) {
+  const fdiText = Array.isArray(item.teethFdi)
+    ? item.teethFdi.length
+      ? item.teethFdi.join(', ')
+      : '—'
+    : item.teethFdi || '—';
 
+  const rxText = Array.isArray(item.rxChecklist) && item.rxChecklist.length
+    ? item.rxChecklist.join(', ')
+    : '—';
+
+  const filesText = Array.isArray(item.filesMeta) && item.filesMeta.length
+    ? item.filesMeta
+        .map((f) => `${f.label || f.slot || 'File'}: ${f.name || 'unnamed'}`)
+        .join(' · ')
+    : 'None';
+
+  return {
+    id: item.id || '—',
+    trackingCode: item.trackingCode || item.id || '—',
+    status: item.status || 'received',
+    submissionType: item.submissionType || 'guest_intake',
+    clinicName: item.clinicName || '—',
+    practiceName: item.practiceName || '—',
+    dentistName: item.dentistName || '—',
+    prcLicense: item.prcLicense || '—',
+    contactEmail: item.contactEmail || '—',
+    contactPhone: item.contactPhone || '—',
+    region: item.region || '—',
+    country: item.country || '—',
+    patientRef: item.patientRef || '—',
+    caseType: item.caseType || '—',
+    teethFdi: fdiText,
+    shade: item.shade || '—',
+    stumpShade: item.stumpShade || '—',
+    dueDate: item.dueDate || '—',
+    rxChecklist: rxText,
+    filesMeta: filesText,
+    externalFileLink: item.externalFileLink || '—',
+    notes: item.notes || '—',
+  };
+}
+
+function openInspector(caseId) {
+  const rawItem = casesData.find((c) => c.id === caseId);
+  if (!rawItem || !els.inspector) return;
+
+  const item = normalizeCaseForInspect(rawItem);
   inspectedCaseId = caseId;
-  if (els.inspectorTitle) els.inspectorTitle.textContent = item.trackingCode || `Case ${item.id}`;
+
+  if (els.inspectorTitle) els.inspectorTitle.textContent = item.trackingCode;
   if (els.inspectorSubtitle) {
-    els.inspectorSubtitle.textContent = `${item.clinicName || item.contactEmail || 'Clinic'} · ${item.status || 'received'}`;
+    els.inspectorSubtitle.textContent = `${item.clinicName} · Ref: ${item.id} · ${item.status}`;
   }
 
   if (els.inspectorBody) {
-    const fdiText = Array.isArray(item.teethFdi) ? item.teethFdi.join(', ') : item.teethFdi || '—';
     els.inspectorBody.innerHTML = `
       <dl class="inspector-grid">
-        <div><dt>Intake Type</dt><dd>${escapeHtml(item.submissionType || 'verified_clinic')}</dd></div>
-        <div><dt>Dentist</dt><dd>${escapeHtml(item.dentistName || '—')}</dd></div>
-        <div><dt>PRC License</dt><dd>${escapeHtml(item.prcLicense || '—')}</dd></div>
-        <div><dt>Patient Ref</dt><dd>${escapeHtml(item.patientRef || '—')}</dd></div>
-        <div><dt>FDI Teeth</dt><dd>${escapeHtml(fdiText)}</dd></div>
-        <div><dt>Shade</dt><dd>${escapeHtml(item.shade || '—')}</dd></div>
-        <div><dt>Notes</dt><dd>${escapeHtml(item.notes || '—')}</dd></div>
-
+        <div><dt>Reference ID</dt><dd><code>${escapeHtml(item.id)}</code></dd></div>
+        <div><dt>Intake Type</dt><dd>${escapeHtml(item.submissionType)}</dd></div>
+        <div><dt>Clinic</dt><dd>${escapeHtml(item.clinicName)}</dd></div>
+        <div><dt>Practice</dt><dd>${escapeHtml(item.practiceName)}</dd></div>
+        <div><dt>Dentist</dt><dd>${escapeHtml(item.dentistName)}</dd></div>
+        <div><dt>PRC License</dt><dd>${escapeHtml(item.prcLicense)}</dd></div>
+        <div><dt>Email</dt><dd>${escapeHtml(item.contactEmail)}</dd></div>
+        <div><dt>Phone / Viber</dt><dd>${escapeHtml(item.contactPhone)}</dd></div>
+        <div><dt>Location</dt><dd>${escapeHtml(item.country)}${item.region !== '—' ? ` · ${escapeHtml(item.region)}` : ''}</dd></div>
+        <div><dt>Patient Ref</dt><dd>${escapeHtml(item.patientRef)}</dd></div>
+        <div><dt>Category</dt><dd>${escapeHtml(item.caseType)}</dd></div>
+        <div><dt>FDI Teeth</dt><dd>${escapeHtml(item.teethFdi)}</dd></div>
+        <div><dt>Shade / Stump</dt><dd>${escapeHtml(item.shade)} / ${escapeHtml(item.stumpShade)}</dd></div>
+        <div><dt>Due Date</dt><dd>${escapeHtml(item.dueDate)}</dd></div>
+        <div><dt>Web Rx Specs</dt><dd>${escapeHtml(item.rxChecklist)}</dd></div>
+        <div><dt>Files</dt><dd>${escapeHtml(item.filesMeta)}</dd></div>
+        <div><dt>External Link</dt><dd>${escapeHtml(item.externalFileLink)}</dd></div>
+        <div><dt>Notes</dt><dd>${escapeHtml(item.notes)}</dd></div>
       </dl>
     `;
   }
 
   if (els.inspectorTimeline) {
-    const events = Array.isArray(item.timeline) ? item.timeline : [];
+    const events = Array.isArray(rawItem.timeline) ? rawItem.timeline : [];
     els.inspectorTimeline.innerHTML = events.length
       ? `<ul>${events
           .map(
@@ -327,7 +414,7 @@ function openInspector(caseId) {
       : '<p class="muted">No milestone notes recorded yet.</p>';
   }
 
-  if (els.inspectorStatusSelect) els.inspectorStatusSelect.value = item.status || 'received';
+  if (els.inspectorStatusSelect) els.inspectorStatusSelect.value = item.status;
   if (els.inspectorStatusNote) els.inspectorStatusNote.value = '';
 
   if (typeof els.inspector.showModal === 'function') {
@@ -380,46 +467,173 @@ async function saveInspectorStatus() {
   }
 }
 
+function mergeClinicApprovals(approvedSnap, clinicsSnap, usersSnap) {
+  const byKey = new Map();
+
+  const upsert = (key, patch) => {
+    const existing = byKey.get(key) || {
+      id: key,
+      email: key.includes('@') ? key : '',
+      status: 'pending',
+      clinicName: '—',
+      practiceName: '—',
+      dentistName: '—',
+      prcLicense: '—',
+      region: '—',
+      clinicId: null,
+      userId: null,
+    };
+
+    byKey.set(key, {
+      ...existing,
+      ...patch,
+      email: patch.email || existing.email || (key.includes('@') ? key : ''),
+      clinicName:
+        patch.clinicName && patch.clinicName !== '—'
+          ? patch.clinicName
+          : existing.clinicName,
+      practiceName:
+        patch.practiceName && patch.practiceName !== '—'
+          ? patch.practiceName
+          : existing.practiceName,
+      dentistName:
+        patch.dentistName && patch.dentistName !== '—'
+          ? patch.dentistName
+          : existing.dentistName,
+      prcLicense:
+        patch.prcLicense && patch.prcLicense !== '—'
+          ? patch.prcLicense
+          : existing.prcLicense,
+      region: patch.region && patch.region !== '—' ? patch.region : existing.region,
+      clinicId: patch.clinicId || existing.clinicId,
+      userId: patch.userId || existing.userId,
+      status: patch.status ? normalizeStatus(patch.status) : normalizeStatus(existing.status),
+    });
+  };
+
+  for (const d of approvedSnap.docs) {
+    const raw = d.data() || {};
+    const email = normalizeEmail(raw.email || d.id);
+    const key = email || d.id;
+    upsert(key, {
+      id: key,
+      email,
+      status: normalizeStatus(raw.status || 'pending'),
+      clinicName: raw.clinicName || raw.practiceName || '—',
+      practiceName: raw.practiceName || raw.clinicName || '—',
+      dentistName: raw.dentistName || '—',
+      prcLicense: raw.prcLicense || '—',
+      region: raw.region || '—',
+      clinicId: raw.clinicId || null,
+      userId: raw.userId || null,
+    });
+  }
+
+  for (const d of clinicsSnap.docs) {
+    const raw = d.data() || {};
+    const email = normalizeEmail(raw.email || raw.contactEmail);
+    const key = email || d.id;
+    const existing = byKey.get(key);
+    upsert(key, {
+      id: key,
+      email,
+      clinicId: d.id,
+      status: existing ? existing.status : normalizeStatus(raw.status || 'pending'),
+      clinicName: raw.clinicName || raw.name || '—',
+      practiceName: raw.practiceName || raw.clinicName || '—',
+      dentistName: raw.dentistName || '—',
+      prcLicense: raw.prcLicense || raw.prcLicenseNumber || '—',
+      region: raw.region || '—',
+    });
+  }
+
+  for (const d of usersSnap.docs) {
+    const raw = d.data() || {};
+    const email = normalizeEmail(raw.email);
+    const role = String(raw.role || '').toLowerCase();
+    const clinicStatus = normalizeStatus(raw.clinicStatus || '');
+    if (!email && role !== 'clinic' && !raw.clinicStatus) continue;
+
+    const key = email || d.id;
+    const existing = byKey.get(key);
+    const derivedStatus =
+      existing?.status ||
+      (role === 'clinic' && clinicStatus === 'pending' ? 'pending' : clinicStatus || 'pending');
+
+    upsert(key, {
+      id: key,
+      email,
+      userId: d.id,
+      status: derivedStatus,
+      clinicName: raw.clinicName || '—',
+      dentistName: raw.dentistName || raw.name || '—',
+      prcLicense: raw.prcLicense || '—',
+    });
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => {
+    const aApproved = normalizeStatus(a.status) === 'approved' ? 1 : 0;
+    const bApproved = normalizeStatus(b.status) === 'approved' ? 1 : 0;
+    if (aApproved !== bApproved) return aApproved - bApproved;
+    return String(a.email || a.clinicName || a.id).localeCompare(
+      String(b.email || b.clinicName || b.id)
+    );
+  });
+}
+
 async function loadAdminQueues() {
   if (els.refreshBtn) els.refreshBtn.disabled = true;
   setFeedback('Syncing queues...');
 
   try {
-    const [clinicsSnap, casesSnap] = await Promise.all([
-      getDocs(collection(db, 'clinics')),
+    const [approvedSnap, clinicsSnap, usersSnap, casesSnap] = await Promise.all([
+      getDocs(collection(db, 'approved_emails')).catch(() => ({ docs: [] })),
+      getDocs(collection(db, 'clinics')).catch(() => ({ docs: [] })),
+      getDocs(collection(db, 'users')).catch(() => ({ docs: [] })),
       getDocs(query(collection(db, 'cases'), orderBy('createdAt', 'desc'))).catch(() =>
         getDocs(collection(db, 'cases'))
       ),
     ]);
 
-    clinicsData = clinicsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    casesData = casesSnap.docs.map((d) => {
-  const raw = d.data() || {};
-  const clinic = raw.clinic || {};
-  const restoration = raw.restoration || {};
-  const attachments = raw.attachments || {};
-  return {
-    id: d.id,
-    trackingCode: raw.trackingCode || d.id,
-    status: raw.status || 'received',
-    submissionType: raw.submissionType || 'guest_intake',
-    clinicName: clinic.name || raw.clinicName || '',
-    dentistName: clinic.dentistName || raw.dentistName || '',
-    prcLicense: clinic.prcLicenseNumber || raw.prcLicense || '',
-    contactEmail: clinic.contactEmail || raw.contactEmail || '',
-    patientRef: restoration.patientRef || raw.patientRef || '',
-    caseType: restoration.caseType || raw.caseType || '',
-    teethFdi: restoration.selectedTeeth?.length
-      ? restoration.selectedTeeth
-      : restoration.toothNumbers || raw.teethFdi || [],
-    shade: restoration.shade || raw.shade || '',
-    notes: restoration.notes || raw.notes || '',
-    filesMeta: Array.isArray(attachments.metadata) ? attachments.metadata : [],
-    externalFileLink: attachments.externalFileLink || '',
-    timeline: Array.isArray(raw.timeline) ? raw.timeline : [],
-  };
-});
+    clinicsData = mergeClinicApprovals(approvedSnap, clinicsSnap, usersSnap);
 
+    casesData = casesSnap.docs.map((d) => {
+      const raw = d.data() || {};
+      const clinic = raw.clinic || {};
+      const restoration = raw.restoration || {};
+      const attachments = raw.attachments || {};
+      return {
+        id: d.id,
+        trackingCode: raw.trackingCode || d.id,
+        status: raw.status || 'received',
+        submissionType: raw.submissionType || 'guest_intake',
+        clinicName: clinic.clinicName || clinic.name || raw.clinicName || '',
+        practiceName: clinic.practiceName || raw.practiceName || '',
+        dentistName: clinic.dentistName || raw.dentistName || '',
+        prcLicense: clinic.prcLicense || clinic.prcLicenseNumber || raw.prcLicense || '',
+        contactEmail: clinic.contactEmail || raw.contactEmail || '',
+        contactPhone: clinic.contactPhone || raw.contactPhone || '',
+        region: clinic.region || raw.region || '',
+        country: clinic.country || raw.country || '',
+        patientRef: restoration.patientRef || raw.patientRef || '',
+        caseType: restoration.caseType || raw.caseType || '',
+        teethFdi: restoration.selectedTeeth?.length
+          ? restoration.selectedTeeth
+          : restoration.toothNumbers || raw.teethFdi || [],
+        shade: restoration.shade || raw.shade || '',
+        stumpShade: restoration.stumpShade || raw.stumpShade || '',
+        dueDate: restoration.dueDate || raw.dueDate || '',
+        rxChecklist: Array.isArray(restoration.rxChecklist) ? restoration.rxChecklist : [],
+        notes: restoration.notes || raw.notes || '',
+        filesMeta: Array.isArray(attachments.files)
+          ? attachments.files
+          : Array.isArray(attachments.metadata)
+            ? attachments.metadata
+            : [],
+        externalFileLink: attachments.externalFileLink || '',
+        timeline: Array.isArray(raw.timeline) ? raw.timeline : [],
+      };
+    });
 
     updateKpis();
     renderActiveQueue();
