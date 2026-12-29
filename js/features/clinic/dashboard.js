@@ -146,33 +146,40 @@ async function safeGetDoc(ref) {
 async function loadClinicCases(user) {
   const casesCol = collection(db, 'cases');
   const email = (user.email || '').trim().toLowerCase();
-  const candidates = [
-    query(casesCol, where('submittedByUid', '==', user.uid)),
-    query(casesCol, where('ownerUid', '==', user.uid)),
+
+  const queries = [
+    { label: 'submittedByUid', q: query(casesCol, where('submittedByUid', '==', user.uid)) },
+    { label: 'ownerUid', q: query(casesCol, where('ownerUid', '==', user.uid)) },
   ];
 
   if (email) {
-    candidates.push(query(casesCol, where('clinic.email', '==', email)));
-    candidates.push(query(casesCol, where('clinicEmail', '==', email)));
+    queries.push(
+      { label: 'clinic.contactEmail', q: query(casesCol, where('clinic.contactEmail', '==', email)) },
+      { label: 'clinic.email', q: query(casesCol, where('clinic.email', '==', email)) },
+      { label: 'clinicEmail', q: query(casesCol, where('clinicEmail', '==', email)) }
+    );
   }
 
   const docsById = new Map();
-  let hadPermissionError = false;
+  const errors = [];
 
-  for (const q of candidates) {
+  for (const item of queries) {
     try {
-      const snap = await getDocs(q);
+      const snap = await getDocs(item.q);
       for (const d of snap.docs) {
         docsById.set(d.id, d);
       }
     } catch (err) {
-      if (err?.code === 'permission-denied') {
-        hadPermissionError = true;
-      }
+      console.warn(`[dashboard] ${item.label} query failed:`, err);
+      errors.push(`${item.label}: ${err?.code || err?.message || 'error'}`);
     }
   }
 
-  return { docs: Array.from(docsById.values()), hadPermissionError };
+  return {
+    docs: Array.from(docsById.values()),
+    hadPermissionError: errors.some((e) => e.includes('permission-denied')),
+    errors,
+  };
 }
 
 async function initDashboard() {
@@ -198,13 +205,12 @@ async function initDashboard() {
 
   if (els.submitBtn) els.submitBtn.href = './submit-case.html';
 
-  const { docs, hadPermissionError } = await loadClinicCases(user);
+  const { docs, hadPermissionError, errors } = await loadClinicCases(user);
   if (docs.length || !hadPermissionError) {
     renderCases(docs);
   } else {
     if (els.casesCount) els.casesCount.textContent = '';
-    els.casesList.innerHTML =
-      '<p class="muted">My Cases query is waiting on Firestore rules for clinic case reads. Submit a case or track directly with your reference ID.</p>';
+    els.casesList.innerHTML = `<p class="muted">My Cases query is waiting on Firestore rules for clinic case reads (${escapeHtml(errors.join(' | '))}).</p>`;
   }
 }
 
