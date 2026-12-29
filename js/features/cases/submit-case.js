@@ -445,11 +445,12 @@ function init() {
         contactPhone: state.access.contactPhone,
         region: state.access.region,
       };
-      Object.entries(autofill).forEach(([key, val]) => {
-        if (els.fields[key] && !els.fields[key].value && val) {
+            Object.entries(autofill).forEach(([key, val]) => {
+        if (els.fields[key] && val && (key === 'contactEmail' || !els.fields[key].value)) {
           els.fields[key].value = val;
         }
       });
+
     }
 
     syncStepReadiness();
