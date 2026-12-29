@@ -50,6 +50,7 @@ function escapeHtml(value) {
 
 function cacheElements() {
   els.form = document.getElementById('case-form');
+  els.signinHint = document.getElementById('signin-hint');
   els.draftStatus = document.getElementById('draft-status');
   els.formResult = document.getElementById('form-result');
   els.reviewSummary = document.getElementById('review-summary');
@@ -420,10 +421,16 @@ function init() {
 
   bindEvents();
   goToStep(state.currentStep, { validateCurrent: false, save: false });
+  function syncAuthHint() {
+  if (!els.signinHint) return;
+  els.signinHint.hidden = Boolean(state.user);
+}
+
 
   onAuthStateChanged(auth, async (user) => {
     state.user = user;
     state.access = await resolveUserAccess(user);
+    syncAuthHint();
 
     if (isVerifiedClinicAccess(state.user, state.access)) {
       const autofill = {
