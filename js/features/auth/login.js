@@ -59,12 +59,12 @@ function startCooldown(seconds = 60) {
 function resolveDestination(access) {
   const nextUrl = getSafeNextUrl('');
 
-  if (access.role === 'admin') {
+  if (access?.role === 'admin') {
     if (nextUrl.includes('admin.html')) return nextUrl;
     return './admin.html';
   }
 
-  if (access.clinicStatus === 'approved') {
+  if (access?.clinicStatus === 'approved') {
     if (nextUrl.includes('dashboard.html')) return nextUrl;
     // Swap to './dashboard.html' once published.
     return './submit-case.html';
@@ -91,7 +91,7 @@ function resolveDestination(access) {
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  const email = emailInput?.value.trim() || '';
+  const email = (emailInput?.value || '').trim().toLowerCase();
   if (!email) {
     setStatus('Please enter a valid email address.', 'is-error');
     emailInput?.focus();
@@ -102,8 +102,7 @@ form?.addEventListener('submit', async (event) => {
   setStatus('Checking approval status...');
 
   try {
-    const emailKey = email.toLowerCase();
-    const accessSnap = await getDoc(doc(db, 'approved_emails', emailKey));
+    const accessSnap = await getDoc(doc(db, 'approved_emails', email));
 
     if (!accessSnap.exists()) {
       clearCooldown();
@@ -114,11 +113,11 @@ form?.addEventListener('submit', async (event) => {
       return;
     }
 
-    const status = accessSnap.data()?.status || 'pending';
+    const status = String(accessSnap.data()?.status || 'pending').toLowerCase();
     if (status === 'pending') {
       clearCooldown();
       setStatus(
-        'Your email is in our system and pending admin approval. You can still submit a guest case and track it using your tracking code.',
+        'Your email is in our system and pending admin approval. You can still submit a guest case and track it using your Reference ID.',
         'is-error'
       );
       return;
@@ -155,21 +154,37 @@ form?.addEventListener('submit', async (event) => {
 });
 
 async function handleIncomingLink() {
+  let user = null;
+
   try {
     setStatus('Verifying your sign-in link...');
-    const { attempted, user } = await completeMagicLinkSignIn();
-    if (!attempted) {
+    const result = await completeMagicLinkSignIn();
+    if (!result?.attempted) {
       setStatus('');
       return;
     }
+    user = result.user;
+  } catch (error) {
+    console.error('[login] completeMagicLinkSignIn failed:', error);
+    emailInput?.focus();
+    setStatus(
+      `${error?.message || 'Could not complete magic-link sign-in.'} If you pasted the link into another browser, enter your email above and try again.`,
+      'is-error'
+    );
+    return;
+  }
 
+  try {
     const access = await getUserAccess(user.uid);
     const destination = resolveDestination(access);
-
     setStatus(`Signed in as ${user?.email ?? 'account'}. Redirecting...`, 'is-success');
     window.location.replace(destination);
   } catch (error) {
-    setStatus(error?.message || 'Could not complete magic-link sign-in.', 'is-error');
+    console.error('[login] getUserAccess failed after sign-in:', error);
+    setStatus(
+      `Signed in as ${user?.email ?? 'account'}, but profile lookup failed: ${error?.message || 'Missing or insufficient permissions.'}`,
+      'is-error'
+    );
   }
 }
 
