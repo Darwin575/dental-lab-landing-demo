@@ -207,6 +207,9 @@ html.dark .btn-secondary {
 
 .form-group {
   margin-bottom: var(--space-lg);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .form-group label {
@@ -223,6 +226,7 @@ html.dark .btn-secondary {
   display: block;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   padding: 0.8rem;
   background: var(--color-bg);
   color: var(--color-text);
@@ -252,6 +256,40 @@ html.dark .btn-secondary {
 .form-group textarea::placeholder {
   color: var(--color-muted);
   opacity: 1;
+}
+
+.form-group input[type="file"] {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-preview-list,
+#review-summary,
+#review-summary dl,
+#review-summary div,
+#review-summary dt,
+#review-summary dd,
+#form-result {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#review-summary dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+#review-summary dt {
+  flex: 0 0 auto;
+}
+
+#review-summary dd {
+  flex: 1 1 12rem;
+  margin: 0;
 }
 
 .is-success {
